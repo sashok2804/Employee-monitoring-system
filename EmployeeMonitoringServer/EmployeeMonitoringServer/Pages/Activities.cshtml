@@ -1,0 +1,972 @@
+﻿@page
+@model EmployeeMonitoringServer.Pages.ActivitiesModel
+@{
+    ViewData["Title"] = "Анализ активности";
+}
+
+<div class="space-y-8">
+
+    <div class="flex justify-between items-center">
+        <div>
+            <h1 class="text-4xl font-bold">
+                <i class="fas fa-chart-line text-primary mr-3"></i>
+                Анализ активности
+            </h1>
+            <p class="text-lg opacity-70 mt-2">Комплексный мониторинг и аналитика активности сотрудников</p>
+        </div>
+        <div class="flex gap-4">
+            <button class="btn btn-primary" onclick="refreshActivities()">
+                <i class="fas fa-sync-alt mr-2"></i>
+                Обновить
+            </button>
+            <button class="btn btn-outline" onclick="exportReport()">
+                <i class="fas fa-file-export mr-2"></i>
+                Экспорт отчета
+            </button>
+        </div>
+    </div>
+
+
+    <div class="card bg-base-100 shadow-xl">
+        <div class="card-body">
+            <h3 class="card-title mb-4">
+                <i class="fas fa-filter text-primary mr-2"></i>
+                Фильтры анализа
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+                <div class="form-control">
+                    <label class="label">
+                        <span class="label-text">Клиент</span>
+                    </label>
+                    <select class="select select-bordered" id="clientFilter">
+                        <option value="">Все клиенты</option>
+
+                    </select>
+                </div>
+                <div class="form-control">
+                    <label class="label">
+                        <span class="label-text">Компьютер</span>
+                    </label>
+                    <select class="select select-bordered" id="computerFilter">
+                        <option value="">Все компьютеры</option>
+
+                    </select>
+                </div>
+                <div class="form-control">
+                    <label class="label">
+                        <span class="label-text">Дата с</span>
+                    </label>
+                    <input type="datetime-local" class="input input-bordered" id="fromDate">
+                </div>
+                <div class="form-control">
+                    <label class="label">
+                        <span class="label-text">Дата по</span>
+                    </label>
+                    <input type="datetime-local" class="input input-bordered" id="toDate">
+                </div>
+                <div class="form-control">
+                    <label class="label">
+                        <span class="label-text">Тип активности</span>
+                    </label>
+                    <select class="select select-bordered" id="activityType">
+                        <option value="">Все типы</option>
+                        <option value="Process">Активность процессов</option>
+                        <option value="ActiveWindow">Активные окна</option>
+                    </select>
+                </div>
+            </div>
+            <div class="card-actions justify-end mt-4">
+                <button class="btn btn-primary" onclick="applyFilters()">
+                    <i class="fas fa-search mr-2"></i>
+                    Анализировать
+                </button>
+                <button class="btn btn-ghost" onclick="clearFilters()">
+                    <i class="fas fa-times mr-2"></i>
+                    Очистить
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+
+        <div class="card bg-gradient-to-br from-blue-500 to-blue-700 text-white">
+            <div class="card-body">
+                <h2 class="card-title">
+                    <i class="fas fa-chart-bar mr-2"></i>
+                    Всего активностей
+                </h2>
+                <div class="stat-value text-4xl" id="totalActivities">0</div>
+                <div class="stat-desc text-blue-100">За выбранный период</div>
+            </div>
+        </div>
+
+
+        <div class="card bg-gradient-to-br from-green-500 to-green-700 text-white">
+            <div class="card-body">
+                <h2 class="card-title">
+                    <i class="fas fa-trophy mr-2"></i>
+                    Самый активный процесс
+                </h2>
+                <div class="stat-value text-lg" id="topProcess">Загрузка...</div>
+                <div class="stat-desc text-green-100" id="topProcessCount">- активностей</div>
+            </div>
+        </div>
+
+
+        <div class="card bg-gradient-to-br from-purple-500 to-purple-700 text-white">
+            <div class="card-body">
+                <h2 class="card-title">
+                    <i class="fas fa-memory mr-2"></i>
+                    Средн. использ. памяти
+                </h2>
+                <div class="stat-value text-3xl" id="avgMemoryUsage">0 МБ</div>
+                <div class="stat-desc text-purple-100">На процесс</div>
+            </div>
+        </div>
+
+
+        <div class="card bg-gradient-to-br from-orange-500 to-orange-700 text-white">
+            <div class="card-body">
+                <h2 class="card-title">
+                    <i class="fas fa-users mr-2"></i>
+                    Активные клиенты
+                </h2>
+                <div class="stat-value text-4xl" id="activeClients">0</div>
+                <div class="stat-desc text-orange-100">За этот период</div>
+            </div>
+        </div>
+    </div>
+
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+
+        <div class="card bg-base-100 shadow-xl">
+            <div class="card-body">
+                <h2 class="card-title">
+                    <i class="fas fa-chart-line text-primary mr-2"></i>
+                    Почасовое распределение активности
+                </h2>
+                <div class="w-full h-64">
+                    <canvas id="hourlyChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+
+        <div class="card bg-base-100 shadow-xl">
+            <div class="card-body">
+                <h2 class="card-title">
+                    <i class="fas fa-chart-pie text-primary mr-2"></i>
+                    Топ процессы
+                </h2>
+                <div class="w-full h-64">
+                    <canvas id="processChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <div class="card bg-base-100 shadow-xl">
+        <div class="card-body">
+            <h2 class="card-title mb-4">
+                <i class="fas fa-calendar-alt text-primary mr-2"></i>
+                Тренд ежедневной активности
+            </h2>
+            <div class="w-full h-64">
+                <canvas id="dailyTrendChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+
+    <div class="card bg-base-100 shadow-xl">
+        <div class="card-body">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="card-title">
+                    <i class="fas fa-list text-primary mr-2"></i>
+                    Детальный журнал активности
+                </h2>
+                <div class="flex gap-2">
+                    <input type="text" placeholder="Поиск активностей..." class="input input-sm input-bordered" id="searchInput">
+                    <button class="btn btn-sm btn-primary" onclick="searchActivities()">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="table table-zebra w-full">
+                    <thead>
+                        <tr>
+                            <th>
+                                <input type="checkbox" class="checkbox checkbox-sm" id="selectAllActivities" onchange="toggleSelectAllActivities()">
+                            </th>
+                            <th>Время</th>
+                            <th>Клиент</th>
+                            <th>Тип</th>
+                            <th>Процесс</th>
+                            <th>Заголовок окна</th>
+                            <th>Использование памяти</th>
+                            <th>Использование ЦП</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody id="activitiesTable">
+                    </tbody>
+                </table>
+            </div>
+
+
+            <div id="activitiesLoading" class="flex justify-center items-center py-12 hidden">
+                <div class="loading loading-spinner loading-lg text-primary"></div>
+                <span class="ml-4 text-lg">Загрузка активностей...</span>
+            </div>
+
+
+            <div id="activitiesEmpty" class="text-center py-12 hidden">
+                <i class="fas fa-chart-line text-6xl text-gray-300 mb-4"></i>
+                <h3 class="text-xl font-semibold mb-2">Активности не найдены</h3>
+                <p class="text-gray-600">Попробуйте изменить фильтры или проверьте подключение клиентов</p>
+            </div>
+
+
+            <div class="flex justify-between items-center mt-6">
+                <div class="text-sm text-gray-600">
+                    Показано <span id="itemsStart">0</span>-<span id="itemsEnd">0</span> из <span id="itemsTotal">0</span> активностей
+                </div>
+                <div class="join">
+                    <button class="join-item btn btn-sm" id="prevPageBtn" onclick="previousPage()">«</button>
+                    <button class="join-item btn btn-sm btn-active" id="currentPageBtn">1</button>
+                    <button class="join-item btn btn-sm" id="nextPageBtn" onclick="nextPage()">»</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<dialog id="activityModal" class="modal">
+    <div class="modal-box w-11/12 max-w-4xl">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="font-bold text-lg">
+                <i class="fas fa-info-circle text-primary mr-2"></i>
+                Детали активности
+            </h3>
+            <button class="btn btn-sm btn-circle" onclick="document.getElementById('activityModal').close()">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+            <div class="space-y-4">
+                <div class="card bg-base-200">
+                    <div class="card-body">
+                        <h4 class="font-bold mb-3">Основная информация</h4>
+                        <div class="space-y-2" id="activityBasicInfo">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card bg-base-200">
+                    <div class="card-body">
+                        <h4 class="font-bold mb-3">Метрики производительности</h4>
+                        <div class="space-y-2" id="activityPerformance">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+
+            <div class="space-y-4">
+                <div class="card bg-base-200">
+                    <div class="card-body">
+                        <h4 class="font-bold mb-3">Связанные активности</h4>
+                        <div class="space-y-2" id="relatedActivities">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card bg-base-200">
+                    <div class="card-body">
+                        <h4 class="font-bold mb-3">Действия</h4>
+                        <div class="space-y-2">
+                            <button class="btn btn-sm btn-primary w-full" onclick="viewClientActivities()">
+                                <i class="fas fa-user mr-2"></i>
+                                Показать все активности клиента
+                            </button>
+                            <button class="btn btn-sm btn-secondary w-full" onclick="viewProcessActivities()">
+                                <i class="fas fa-cog mr-2"></i>
+                                Показать активности процесса
+                            </button>
+                            <button class="btn btn-sm btn-outline w-full" onclick="addToReport()">
+                                <i class="fas fa-plus mr-2"></i>
+                                Добавить в отчет
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</dialog>
+
+@section Scripts {
+    <script>
+        let currentPage = 1;
+        let currentClientId = '';
+        let activities = [];
+        let selectedActivities = new Set();
+        let hourlyChart, processChart, dailyTrendChart;
+        const pageSize = 50;
+
+        // Функция для конвертации времени в МСК+1
+        function toMSKPlus1(date) {
+            // Получаем UTC время
+            const utcTime = date.getTime() + (date.getTimezoneOffset() * 60000);
+            // Добавляем 4 часа для МСК+1 (UTC+4)
+            return new Date(utcTime + (4 * 60 * 60 * 1000));
+        }
+
+        // Функция для форматирования даты в строку для datetime-local input
+        function formatDateTimeLocal(date) {
+            const mskDate = toMSKPlus1(date);
+            const year = mskDate.getFullYear();
+            const month = String(mskDate.getMonth() + 1).padStart(2, '0');
+            const day = String(mskDate.getDate()).padStart(2, '0');
+            const hours = String(mskDate.getHours()).padStart(2, '0');
+            const minutes = String(mskDate.getMinutes()).padStart(2, '0');
+            return `${year}-${month}-${day}T${hours}:${minutes}`;
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // Получаем ID клиента из URL, если есть
+            const urlParams = new URLSearchParams(window.location.search);
+            currentClientId = urlParams.get('clientId') || '';
+
+            loadClients();
+            initCharts();
+
+            // Устанавливаем даты по умолчанию (последние 24 часа) в МСК+1
+            const now = new Date();
+            const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+
+            document.getElementById('fromDate').value = formatDateTimeLocal(yesterday);
+            document.getElementById('toDate').value = formatDateTimeLocal(now);
+
+            if (currentClientId) {
+                document.getElementById('clientFilter').value = currentClientId;
+            }
+
+            loadActivities();
+
+            // Автообновление каждые 30 секунд
+            startAutoRefresh(loadActivities, 30000);
+        });
+
+        async function loadClients() {
+            try {
+                const response = await fetch('/api/clients');
+                if (!response.ok) throw new Error('Не удалось загрузить клиентов');
+
+                const clients = await response.json();
+
+                // Заполняем селект клиентов
+                const clientSelect = document.getElementById('clientFilter');
+                clientSelect.innerHTML = '<option value="">Все клиенты</option>';
+
+                // Заполняем селект компьютеров
+                const computerSelect = document.getElementById('computerFilter');
+                computerSelect.innerHTML = '<option value="">Все компьютеры</option>';
+
+                // Получаем уникальные компьютеры
+                const uniqueComputers = [...new Set(clients.map(c => c.computerName))];
+
+                clients.forEach(client => {
+                    const option = document.createElement('option');
+                    option.value = client.clientId;
+                    option.textContent = `${client.computerName} (${client.userName})`;
+                    if (client.isOnline) {
+                        option.textContent += ' 🟢';
+                    }
+                    clientSelect.appendChild(option);
+                });
+
+                uniqueComputers.forEach(computer => {
+                    const option = document.createElement('option');
+                    option.value = computer;
+                    option.textContent = computer;
+                    computerSelect.appendChild(option);
+                });
+
+            } catch (error) {
+                console.error('Ошибка загрузки клиентов:', error);
+                showNotification('Не удалось загрузить клиентов', 'error');
+            }
+        }
+
+        async function loadActivities() {
+            showLoading(true);
+
+            try {
+                const clientId = document.getElementById('clientFilter').value || currentClientId;
+                const computerFilter = document.getElementById('computerFilter').value;
+                const fromDate = document.getElementById('fromDate').value;
+                const toDate = document.getElementById('toDate').value;
+                const activityType = document.getElementById('activityType').value;
+
+                if (!fromDate || !toDate) {
+                    showNotification('Пожалуйста, выберите диапазон дат', 'error');
+                    showLoading(false);
+                    return;
+                }
+
+                let url;
+                if (clientId) {
+                    url = `/api/activities/${clientId}?from=${fromDate}&to=${toDate}`;
+                } else {
+                    url = `/api/activities/all?from=${fromDate}&to=${toDate}`;
+                }
+
+                const response = await fetch(url);
+                if (!response.ok) throw new Error('Не удалось загрузить активности');
+
+                let allActivities = await response.json();
+
+                // Фильтрация по типу активности, если указан
+                if (activityType) {
+                    allActivities = allActivities.filter(a => a.activityType === activityType);
+                }
+
+                // Фильтрация по компьютеру, если указан
+                if (computerFilter) {
+                    allActivities = allActivities.filter(a => a.computerName === computerFilter);
+                }
+
+                activities = allActivities;
+
+                updateAnalytics();
+                await updateCharts();
+                displayActivities();
+
+                showNotification(`Загружено ${activities.length} активностей`, 'success');
+
+            } catch (error) {
+                console.error('Ошибка загрузки активностей:', error);
+                showNotification('Не удалось загрузить активности: ' + error.message, 'error');
+                activities = [];
+                displayActivities();
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        function updateAnalytics() {
+            // Общее количество активностей
+            document.getElementById('totalActivities').textContent = activities.length.toLocaleString();
+
+            // Самый активный процесс
+            if (activities.length > 0) {
+                const processCount = {};
+                activities.forEach(activity => {
+                    processCount[activity.processName] = (processCount[activity.processName] || 0) + 1;
+                });
+
+                const topProcess = Object.entries(processCount)
+                    .sort(([,a], [,b]) => b - a)[0];
+
+                if (topProcess) {
+                    document.getElementById('topProcess').textContent = topProcess[0];
+                    document.getElementById('topProcessCount').textContent = `${topProcess[1]} активностей`;
+                }
+
+                // Среднее использование памяти
+                const activitiesWithMemory = activities.filter(a => a.memoryUsage > 0);
+                if (activitiesWithMemory.length > 0) {
+                    const avgMemory = activitiesWithMemory.reduce((sum, a) => sum + a.memoryUsage, 0) / activitiesWithMemory.length;
+                    document.getElementById('avgMemoryUsage').textContent = `${(avgMemory / (1024 * 1024)).toFixed(1)} МБ`;
+                } else {
+                    document.getElementById('avgMemoryUsage').textContent = '0 МБ';
+                }
+
+                // Активные клиенты
+                const uniqueClients = new Set(activities.map(a => `${a.computerName}_${a.userName}`));
+                document.getElementById('activeClients').textContent = uniqueClients.size;
+            } else {
+                document.getElementById('topProcess').textContent = 'Нет данных';
+                document.getElementById('topProcessCount').textContent = '0 активностей';
+                document.getElementById('avgMemoryUsage').textContent = '0 МБ';
+                document.getElementById('activeClients').textContent = '0';
+            }
+        }
+
+        function initCharts() {
+            // График почасовой активности
+            const hourlyCtx = document.getElementById('hourlyChart').getContext('2d');
+            hourlyChart = new Chart(hourlyCtx, {
+                type: 'bar',
+                data: {
+                    labels: Array.from({length: 24}, (_, i) => `${i}:00`),
+                    datasets: [{
+                        label: 'Активности',
+                        data: Array.from({length: 24}, () => 0),
+                        backgroundColor: 'rgba(59, 130, 246, 0.8)',
+                        borderColor: 'rgba(59, 130, 246, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+
+            // График использования процессов
+            const processCtx = document.getElementById('processChart').getContext('2d');
+            processChart = new Chart(processCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        data: [],
+                        backgroundColor: [
+                            '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0',
+                            '#9966FF', '#FF9F40', '#FF6384', '#C9CBCF'
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+
+            // График ежедневного тренда
+            const dailyCtx = document.getElementById('dailyTrendChart').getContext('2d');
+            dailyTrendChart = new Chart(dailyCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Ежедневные активности',
+                        data: [],
+                        borderColor: 'rgba(59, 130, 246, 1)',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        async function updateCharts() {
+            // Обновляем почасовой график с учетом МСК+1
+            const hourlyData = Array.from({length: 24}, () => 0);
+            activities.forEach(activity => {
+                const mskDate = toMSKPlus1(new Date(activity.timestamp));
+                const hour = mskDate.getHours();
+                hourlyData[hour]++;
+            });
+
+            hourlyChart.data.datasets[0].data = hourlyData;
+            hourlyChart.update();
+
+            // Обновляем график процессов
+            const processCount = {};
+            activities.forEach(activity => {
+                processCount[activity.processName] = (processCount[activity.processName] || 0) + 1;
+            });
+
+            const topProcesses = Object.entries(processCount)
+                .sort(([,a], [,b]) => b - a)
+                .slice(0, 8);
+
+            processChart.data.labels = topProcesses.map(([name]) => name);
+            processChart.data.datasets[0].data = topProcesses.map(([,count]) => count);
+            processChart.update();
+
+            // Обновляем график ежедневного тренда с учетом МСК+1
+            const dailyData = {};
+            activities.forEach(activity => {
+                const mskDate = toMSKPlus1(new Date(activity.timestamp));
+                const date = mskDate.toISOString().split('T')[0];
+                dailyData[date] = (dailyData[date] || 0) + 1;
+            });
+
+            const sortedDates = Object.keys(dailyData).sort();
+            const dailyLabels = sortedDates.map(date => new Date(date).toLocaleDateString('ru-RU'));
+            const dailyCounts = sortedDates.map(date => dailyData[date]);
+
+            dailyTrendChart.data.labels = dailyLabels;
+            dailyTrendChart.data.datasets[0].data = dailyCounts;
+            dailyTrendChart.update();
+        }
+
+        function displayActivities() {
+            const tbody = document.getElementById('activitiesTable');
+            const emptyState = document.getElementById('activitiesEmpty');
+
+            if (activities.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                updatePagination();
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = startIndex + pageSize;
+            const pageActivities = activities.slice(startIndex, endIndex);
+
+            tbody.innerHTML = '';
+
+            pageActivities.forEach(activity => {
+                // Конвертируем время в МСК+1
+                const mskDate = toMSKPlus1(new Date(activity.timestamp));
+                const timestamp = mskDate.toLocaleString('ru-RU');
+
+                const memoryMB = (activity.memoryUsage / (1024 * 1024)).toFixed(1);
+                const cpuPercent = activity.cpuUsage.toFixed(1);
+                const isSelected = selectedActivities.has(activity.id);
+
+                const row = document.createElement('tr');
+                row.className = 'hover cursor-pointer';
+                if (isSelected) {
+                    row.classList.add('bg-primary', 'bg-opacity-20');
+                }
+
+                row.innerHTML = `
+                    <td>
+                        <input type="checkbox" class="checkbox checkbox-sm"
+                               ${isSelected ? 'checked' : ''}
+                               onchange="toggleActivitySelection(${activity.id})"
+                               onclick="event.stopPropagation()">
+                    </td>
+                    <td>
+                        <div class="font-mono text-sm">${timestamp}</div>
+                    </td>
+                    <td>
+                        <div class="text-sm">
+                            <div class="font-semibold">${activity.computerName}</div>
+                            <div class="text-xs opacity-70">${activity.userName}</div>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="badge ${activity.activityType === 'ActiveWindow' ? 'badge-primary' : 'badge-secondary'} badge-sm">
+                            ${activity.activityType === 'ActiveWindow' ? 'Активное окно' : 'Процесс'}
+                        </div>
+                    </td>
+                    <td>
+                        <div class="flex items-center space-x-2">
+                            <i class="fas fa-cog text-primary text-sm"></i>
+                            <span class="font-semibold">${activity.processName}</span>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="truncate max-w-xs" title="${activity.windowTitle}">
+                            ${activity.windowTitle || 'Н/Д'}
+                        </div>
+                    </td>
+                    <td>
+                        <div class="text-sm">
+                            <span class="font-mono">${memoryMB} МБ</span>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="text-sm">
+                            <span class="font-mono">${cpuPercent}%</span>
+                        </div>
+                    </td>
+                    <td>
+                        <button class="btn btn-xs btn-outline" onclick="event.stopPropagation(); showActivityDetails(${activity.id})">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </td>
+                `;
+
+                row.addEventListener('click', () => showActivityDetails(activity.id));
+                tbody.appendChild(row);
+            });
+
+            updatePagination();
+        }
+
+        function showActivityDetails(activityId) {
+            const activity = activities.find(a => a.id === activityId);
+            if (!activity) return;
+
+            // Конвертируем время в МСК+1
+            const mskDate = toMSKPlus1(new Date(activity.timestamp));
+
+            // Основная информация
+            document.getElementById('activityBasicInfo').innerHTML = `
+                <div class="flex justify-between">
+                    <span class="font-semibold">Процесс:</span>
+                    <span>${activity.processName}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="font-semibold">Приложение:</span>
+                    <span>${activity.applicationName || 'Н/Д'}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="font-semibold">Окно:</span>
+                    <span class="truncate max-w-xs">${activity.windowTitle}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="font-semibold">Тип:</span>
+                    <span>${activity.activityType === 'ActiveWindow' ? 'Активное окно' : 'Процесс'}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="font-semibold">Клиент:</span>
+                    <span>${activity.computerName} (${activity.userName})</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="font-semibold">Время (МСК+1):</span>
+                    <span>${mskDate.toLocaleString('ru-RU')}</span>
+                </div>
+            `;
+
+            // Метрики производительности
+            document.getElementById('activityPerformance').innerHTML = `
+                <div class="flex justify-between">
+                    <span class="font-semibold">ID процесса:</span>
+                    <span>${activity.processId}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="font-semibold">Использование памяти:</span>
+                    <span>${(activity.memoryUsage / (1024 * 1024)).toFixed(1)} МБ</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="font-semibold">Использование ЦП:</span>
+                    <span>${activity.cpuUsage.toFixed(1)}%</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="font-semibold">Память (байты):</span>
+                    <span class="font-mono text-xs">${activity.memoryUsage.toLocaleString()}</span>
+                </div>
+            `;
+
+            // Связанные активности
+            const relatedActivities = activities
+                .filter(a => a.processName === activity.processName && a.id !== activity.id)
+                .slice(0, 5);
+
+            document.getElementById('relatedActivities').innerHTML = relatedActivities.length > 0
+                ? relatedActivities.map(a => {
+                    const relatedMskDate = toMSKPlus1(new Date(a.timestamp));
+                    return `
+                        <div class="text-sm p-2 bg-base-300 rounded cursor-pointer hover:bg-base-200" onclick="showActivityDetails(${a.id})">
+                            <div class="font-semibold">${a.processName}</div>
+                            <div class="text-xs opacity-70">${relatedMskDate.toLocaleString('ru-RU')}</div>
+                        </div>
+                    `;
+                }).join('')
+                : '<p class="text-gray-500 text-sm">Связанных активностей не найдено</p>';
+
+            window.currentActivityId = activityId;
+            document.getElementById('activityModal').showModal();
+        }
+
+        function showLoading(show) {
+            const loading = document.getElementById('activitiesLoading');
+            const table = document.querySelector('#activitiesTable').parentElement.parentElement;
+
+            if (show) {
+                loading.classList.remove('hidden');
+                table.classList.add('hidden');
+            } else {
+                loading.classList.add('hidden');
+                table.classList.remove('hidden');
+            }
+        }
+
+        function toggleActivitySelection(activityId) {
+            if (selectedActivities.has(activityId)) {
+                selectedActivities.delete(activityId);
+            } else {
+                selectedActivities.add(activityId);
+            }
+            displayActivities();
+        }
+
+        function toggleSelectAllActivities() {
+            const selectAll = document.getElementById('selectAllActivities').checked;
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = startIndex + pageSize;
+            const pageActivities = activities.slice(startIndex, endIndex);
+
+            if (selectAll) {
+                pageActivities.forEach(a => selectedActivities.add(a.id));
+            } else {
+                pageActivities.forEach(a => selectedActivities.delete(a.id));
+            }
+
+            displayActivities();
+        }
+
+        function updatePagination() {
+            const totalPages = Math.ceil(activities.length / pageSize);
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, activities.length);
+
+            document.getElementById('itemsStart').textContent = activities.length > 0 ? startIndex + 1 : 0;
+            document.getElementById('itemsEnd').textContent = endIndex;
+            document.getElementById('itemsTotal').textContent = activities.length;
+
+            document.getElementById('currentPageBtn').textContent = currentPage;
+            document.getElementById('prevPageBtn').disabled = currentPage <= 1;
+            document.getElementById('nextPageBtn').disabled = currentPage >= totalPages;
+        }
+
+        function applyFilters() {
+            currentPage = 1;
+            selectedActivities.clear();
+            loadActivities();
+        }
+
+        function clearFilters() {
+            document.getElementById('clientFilter').value = '';
+            document.getElementById('computerFilter').value = '';
+            document.getElementById('activityType').value = '';
+            const now = new Date();
+            const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+            document.getElementById('fromDate').value = formatDateTimeLocal(yesterday);
+            document.getElementById('toDate').value = formatDateTimeLocal(now);
+            applyFilters();
+        }
+
+        function refreshActivities() {
+            selectedActivities.clear();
+            loadActivities();
+        }
+
+        function exportReport() {
+            const csvContent = generateCSVReport();
+            const blob = new Blob([csvContent], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `отчет-активности-${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+
+            showNotification(`Экспортировано ${activities.length} активностей`, 'success');
+        }
+
+        function generateCSVReport() {
+            const headers = ['Время (МСК+1)', 'Компьютер', 'Пользователь', 'Тип активности', 'Процесс', 'Заголовок окна', 'Приложение', 'Память (МБ)', 'ЦП (%)', 'ID процесса'];
+            const rows = activities.map(activity => {
+                const mskDate = toMSKPlus1(new Date(activity.timestamp));
+                return [
+                    mskDate.toLocaleString('ru-RU'),
+                    activity.computerName,
+                    activity.userName,
+                    activity.activityType === 'ActiveWindow' ? 'Активное окно' : 'Процесс',
+                    activity.processName,
+                    (activity.windowTitle || '').replace(/,/g, ';'),
+                    activity.applicationName || '',
+                    (activity.memoryUsage / (1024 * 1024)).toFixed(1),
+                    activity.cpuUsage.toFixed(1),
+                    activity.processId
+                ];
+            });
+
+            return [headers, ...rows].map(row => row.join(',')).join('\n');
+        }
+
+        function searchActivities() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            if (!searchTerm) {
+                displayActivities();
+                return;
+            }
+
+            const filteredActivities = activities.filter(activity =>
+                activity.processName.toLowerCase().includes(searchTerm) ||
+                activity.windowTitle.toLowerCase().includes(searchTerm) ||
+                activity.activityType.toLowerCase().includes(searchTerm) ||
+                activity.computerName.toLowerCase().includes(searchTerm) ||
+                activity.userName.toLowerCase().includes(searchTerm)
+            );
+
+            const originalActivities = activities;
+            activities = filteredActivities;
+            currentPage = 1;
+            displayActivities();
+            activities = originalActivities;
+        }
+
+        function previousPage() {
+            if (currentPage > 1) {
+                currentPage--;
+                displayActivities();
+            }
+        }
+
+        function nextPage() {
+            const maxPages = Math.ceil(activities.length / pageSize);
+            if (currentPage < maxPages) {
+                currentPage++;
+                displayActivities();
+            }
+        }
+
+        // Функции действий модального окна
+        function viewClientActivities() {
+            const activity = activities.find(a => a.id === window.currentActivityId);
+            if (activity) {
+                document.getElementById('activityModal').close();
+                document.getElementById('clientFilter').value = `${activity.computerName}_${activity.userName}`;
+                applyFilters();
+            }
+        }
+
+        function viewProcessActivities() {
+            const activity = activities.find(a => a.id === window.currentActivityId);
+            if (activity) {
+                document.getElementById('activityModal').close();
+                document.getElementById('searchInput').value = activity.processName;
+                searchActivities();
+            }
+        }
+
+        function addToReport() {
+            showNotification('Активность добавлена в отчет', 'success');
+            document.getElementById('activityModal').close();
+        }
+    </script>
+}

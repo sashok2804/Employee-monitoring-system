@@ -1,0 +1,941 @@
+﻿@page
+@model EmployeeMonitoringServer.Pages.ConfigurationModel
+@{
+    ViewData["Title"] = "Управление конфигурациями";
+}
+
+<div class="space-y-8">
+
+    <div class="flex justify-between items-center">
+        <div>
+            <h1 class="text-4xl font-bold">
+                <i class="fas fa-cog text-primary mr-3"></i>
+                Управление конфигурациями
+            </h1>
+            <p class="text-lg opacity-70 mt-2">Управление настройками клиентов и параметрами мониторинга</p>
+        </div>
+        <div class="flex gap-4">
+            <button class="btn btn-primary" onclick="showAddConfigModal()">
+                <i class="fas fa-plus mr-2"></i>
+                Добавить конфигурацию
+            </button>
+            <button class="btn btn-outline" onclick="checkConflicts()">
+                <i class="fas fa-exclamation-triangle mr-2"></i>
+                Проверить конфликты
+            </button>
+            <button class="btn btn-ghost" onclick="refreshConfigurations()">
+                <i class="fas fa-sync-alt mr-2"></i>
+                Обновить
+            </button>
+        </div>
+    </div>
+
+
+    <div class="alert alert-info">
+        <i class="fas fa-info-circle"></i>
+        <div>
+            <h3 class="font-bold">Система приоритетов конфигураций</h3>
+            <p class="text-sm">
+                <strong>Приоритет 3:</strong> Конкретная комбинация Пользователь + Компьютер (высший) →
+                <strong>Приоритет 2:</strong> Настройки для конкретного компьютера →
+                <strong>Приоритет 1:</strong> Настройки для конкретного пользователя →
+                <strong>Приоритет 0:</strong> Настройки по умолчанию (низший)
+            </p>
+        </div>
+    </div>
+
+
+    <div id="conflictsAlert" class="alert alert-warning hidden">
+        <i class="fas fa-exclamation-triangle"></i>
+        <div>
+            <h3 class="font-bold">Обнаружены конфликты конфигураций!</h3>
+            <div id="conflictsList" class="text-sm mt-2">
+            </div>
+        </div>
+    </div>
+
+
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <div class="card bg-gradient-to-br from-blue-500 to-blue-700 text-white">
+            <div class="card-body">
+                <h2 class="card-title">
+                    <i class="fas fa-cogs mr-2"></i>
+                    Всего конфигураций
+                </h2>
+                <div class="stat-value text-3xl" id="totalConfigs">0</div>
+                <div class="stat-desc text-blue-100">Активных конфигураций</div>
+            </div>
+        </div>
+
+        <div class="card bg-gradient-to-br from-green-500 to-green-700 text-white">
+            <div class="card-body">
+                <h2 class="card-title">
+                    <i class="fas fa-desktop mr-2"></i>
+                    Конфигурации компьютеров
+                </h2>
+                <div class="stat-value text-3xl" id="computerConfigs">0</div>
+                <div class="stat-desc text-green-100">Для конкретных компьютеров</div>
+            </div>
+        </div>
+
+        <div class="card bg-gradient-to-br from-purple-500 to-purple-700 text-white">
+            <div class="card-body">
+                <h2 class="card-title">
+                    <i class="fas fa-user mr-2"></i>
+                    Конфигурации пользователей
+                </h2>
+                <div class="stat-value text-3xl" id="userConfigs">0</div>
+                <div class="stat-desc text-purple-100">Для конкретных пользователей</div>
+            </div>
+        </div>
+
+        <div class="card bg-gradient-to-br from-orange-500 to-orange-700 text-white">
+            <div class="card-body">
+                <h2 class="card-title">
+                    <i class="fas fa-exclamation-triangle mr-2"></i>
+                    Конфликты
+                </h2>
+                <div class="stat-value text-3xl" id="totalConflicts">0</div>
+                <div class="stat-desc text-orange-100">Требуют решения</div>
+            </div>
+        </div>
+    </div>
+
+
+    <div class="card bg-base-100 shadow-xl">
+        <div class="card-body">
+            <h2 class="card-title mb-4">
+                <i class="fas fa-templates text-primary mr-2"></i>
+                Быстрые шаблоны
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="card bg-base-200 cursor-pointer hover:shadow-lg transition-all" onclick="applyTemplate('basic')">
+                    <div class="card-body text-center">
+                        <i class="fas fa-user-clock text-2xl text-primary mb-2"></i>
+                        <h3 class="font-bold">Базовый мониторинг</h3>
+                        <p class="text-sm opacity-70">Скриншоты каждые 60с, минимальное отслеживание активности</p>
+                    </div>
+                </div>
+                <div class="card bg-base-200 cursor-pointer hover:shadow-lg transition-all" onclick="applyTemplate('standard')">
+                    <div class="card-body text-center">
+                        <i class="fas fa-chart-line text-2xl text-secondary mb-2"></i>
+                        <h3 class="font-bold">Стандартный мониторинг</h3>
+                        <p class="text-sm opacity-70">Скриншоты каждые 30с, полное отслеживание активности</p>
+                    </div>
+                </div>
+                <div class="card bg-base-200 cursor-pointer hover:shadow-lg transition-all" onclick="applyTemplate('intensive')">
+                    <div class="card-body text-center">
+                        <i class="fas fa-eye text-2xl text-accent mb-2"></i>
+                        <h3 class="font-bold">Интенсивный мониторинг</h3>
+                        <p class="text-sm opacity-70">Скриншоты каждые 10с, детальное отслеживание процессов</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <div class="card bg-base-100 shadow-xl">
+        <div class="card-body">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="card-title">
+                    <i class="fas fa-list text-primary mr-2"></i>
+                    Существующие конфигурации
+                </h2>
+                <div class="flex gap-2">
+                    <select class="select select-sm select-bordered" id="configFilter" onchange="filterConfigurations()">
+                        <option value="">Все типы</option>
+                        <option value="default">По умолчанию</option>
+                        <option value="computer">Для компьютера</option>
+                        <option value="user">Для пользователя</option>
+                        <option value="specific">Конкретная комбинация</option>
+                    </select>
+                    <input type="text" placeholder="Поиск конфигураций..."
+                           class="input input-sm input-bordered" id="configSearch" onkeyup="searchConfigurations()">
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="table table-zebra w-full">
+                    <thead>
+                        <tr>
+                            <th>Тип</th>
+                            <th>Цель</th>
+                            <th>Приоритет</th>
+                            <th>Интервал скриншотов</th>
+                            <th>Интервал активности</th>
+                            <th>Функции</th>
+                            <th>Статус</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody id="configurationsTable">
+                    </tbody>
+                </table>
+            </div>
+
+
+            <div id="configsLoading" class="flex justify-center items-center py-12 hidden">
+                <div class="loading loading-spinner loading-lg text-primary"></div>
+                <span class="ml-4 text-lg">Загрузка конфигураций...</span>
+            </div>
+
+
+            <div id="configsEmpty" class="text-center py-12 hidden">
+                <i class="fas fa-cogs text-6xl text-gray-300 mb-4"></i>
+                <h3 class="text-xl font-semibold mb-2">Конфигурации не найдены</h3>
+                <p class="text-gray-600">Создайте первую конфигурацию для начала работы</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<dialog id="configModal" class="modal">
+    <div class="modal-box w-11/12 max-w-4xl">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="font-bold text-lg">
+                <i class="fas fa-cog text-primary mr-2"></i>
+                <span id="modalTitle">Добавить конфигурацию</span>
+            </h3>
+            <button class="btn btn-sm btn-circle" onclick="document.getElementById('configModal').close()">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <form id="configForm" class="space-y-6">
+            <input type="hidden" id="configId" value="0">
+
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="form-control">
+                    <label class="label">
+                        <span class="label-text font-semibold">Тип конфигурации</span>
+                    </label>
+                    <select class="select select-bordered" id="configType" onchange="updateConfigType()">
+                        <option value="default">По умолчанию (все клиенты)</option>
+                        <option value="computer">Для конкретного компьютера</option>
+                        <option value="user">Для конкретного пользователя</option>
+                        <option value="specific">Конкретный пользователь + компьютер</option>
+                    </select>
+                    <label class="label">
+                        <span class="label-text-alt">Выберите область действия этой конфигурации</span>
+                    </label>
+                </div>
+
+                <div class="form-control">
+                    <label class="label">
+                        <span class="label-text font-semibold">Приоритет</span>
+                    </label>
+                    <input type="number" class="input input-bordered" id="priority" value="1" min="0" max="3">
+                    <label class="label">
+                        <span class="label-text-alt">Большее число = больший приоритет</span>
+                    </label>
+                </div>
+            </div>
+
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="form-control" id="computerNameField">
+                    <label class="label">
+                        <span class="label-text font-semibold">Имя компьютера</span>
+                    </label>
+                    <select class="select select-bordered" id="computerName">
+                        <option value="">Выберите компьютер</option>
+
+                    </select>
+                </div>
+
+                <div class="form-control" id="userNameField">
+                    <label class="label">
+                        <span class="label-text font-semibold">Имя пользователя</span>
+                    </label>
+                    <select class="select select-bordered" id="userName">
+                        <option value="">Выберите пользователя</option>
+
+                    </select>
+                </div>
+            </div>
+
+
+            <div class="divider">
+                <i class="fas fa-camera mr-2"></i>
+                Настройки мониторинга
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="form-control">
+                    <label class="label">
+                        <span class="label-text font-semibold">Интервал скриншотов (секунды)</span>
+                    </label>
+                    <input type="range" min="5" max="300" value="30" class="range range-primary" id="screenshotIntervalRange" oninput="updateIntervalDisplay('screenshot')">
+                    <input type="number" class="input input-bordered mt-2" id="screenshotInterval" value="30" min="5" max="300" onchange="updateRangeDisplay('screenshot')">
+                    <div class="flex w-full justify-between text-xs px-2 mt-1">
+                        <span>5с</span>
+                        <span>Быстро</span>
+                        <span>Нормально</span>
+                        <span>Медленно</span>
+                        <span>5м</span>
+                    </div>
+                </div>
+
+                <div class="form-control">
+                    <label class="label">
+                        <span class="label-text font-semibold">Интервал журнала активности (секунды)</span>
+                    </label>
+                    <input type="range" min="1" max="60" value="5" class="range range-secondary" id="activityIntervalRange" oninput="updateIntervalDisplay('activity')">
+                    <input type="number" class="input input-bordered mt-2" id="activityInterval" value="5" min="1" max="60" onchange="updateRangeDisplay('activity')">
+                    <div class="flex w-full justify-between text-xs px-2 mt-1">
+                        <span>1с</span>
+                        <span>Быстро</span>
+                        <span>Нормально</span>
+                        <span>Медленно</span>
+                        <span>60с</span>
+                    </div>
+                </div>
+            </div>
+
+
+            <div class="divider">
+                <i class="fas fa-toggle-on mr-2"></i>
+                Функции мониторинга
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="card bg-base-200">
+                    <div class="card-body">
+                        <h4 class="font-bold mb-3">Доступные функции</h4>
+                        <div class="space-y-3">
+                            <div class="form-control">
+                                <label class="cursor-pointer label">
+                                    <span class="label-text">
+                                        <i class="fas fa-cog mr-2 text-primary"></i>
+                                        Мониторинг процессов
+                                    </span>
+                                    <input type="checkbox" class="toggle toggle-primary" id="enableProcessMonitoring" checked>
+                                </label>
+                                <label class="label">
+                                    <span class="label-text-alt">Отслеживание запущенных процессов и их использования ресурсов</span>
+                                </label>
+                            </div>
+
+                            <div class="form-control">
+                                <label class="cursor-pointer label">
+                                    <span class="label-text">
+                                        <i class="fas fa-globe mr-2 text-accent"></i>
+                                        Отслеживание веб-сайтов
+                                    </span>
+                                    <input type="checkbox" class="toggle toggle-accent" id="enableWebsiteTracking" checked>
+                                </label>
+                                <label class="label">
+                                    <span class="label-text-alt">Мониторинг активности веб-браузера и посещенных сайтов</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card bg-base-200">
+                    <div class="card-body">
+                        <h4 class="font-bold mb-3">Управление процессами</h4>
+                        <div class="space-y-3">
+                            <div class="form-control">
+                                <label class="label">
+                                    <span class="label-text font-semibold">Заблокированные процессы</span>
+                                </label>
+                                <textarea class="textarea textarea-bordered h-20" id="blockedProcesses"
+                                          placeholder="Введите имена процессов через запятую (например, games.exe, social.exe)"></textarea>
+                                <label class="label">
+                                    <span class="label-text-alt">Процессы, которые будут помечены при обнаружении</span>
+                                </label>
+                            </div>
+
+                            <div class="form-control">
+                                <label class="label">
+                                    <span class="label-text font-semibold">Отслеживаемые процессы</span>
+                                </label>
+                                <textarea class="textarea textarea-bordered h-20" id="monitoredProcesses"
+                                          placeholder="Введите имена процессов через запятую (например, work.exe, productive.exe)"></textarea>
+                                <label class="label">
+                                    <span class="label-text-alt">Процессы для мониторинга с дополнительными деталями</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+
+            <div class="card bg-base-200">
+                <div class="card-body">
+                    <h4 class="font-bold mb-3">
+                        <i class="fas fa-clock mr-2 text-primary"></i>
+                        Рабочие часы (необязательно)
+                    </h4>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="form-control">
+                            <label class="label">
+                                <span class="label-text">Время начала</span>
+                            </label>
+                            <input type="time" class="input input-bordered" id="workStartTime" value="09:00">
+                        </div>
+                        <div class="form-control">
+                            <label class="label">
+                                <span class="label-text">Время окончания</span>
+                            </label>
+                            <input type="time" class="input input-bordered" id="workEndTime" value="17:00">
+                        </div>
+                        <div class="form-control">
+                            <label class="cursor-pointer label">
+                                <span class="label-text">Включить расписание</span>
+                                <input type="checkbox" class="toggle" id="enableWorkingHours">
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+
+        <div class="modal-action">
+            <button class="btn btn-primary" onclick="saveConfiguration()">
+                <i class="fas fa-save mr-2"></i>
+                Сохранить конфигурацию
+            </button>
+            <button class="btn btn-outline" onclick="testConfiguration()">
+                <i class="fas fa-flask mr-2"></i>
+                Тестировать конфигурацию
+            </button>
+            <button class="btn" onclick="document.getElementById('configModal').close()">Отмена</button>
+        </div>
+    </div>
+</dialog>
+
+@section Scripts {
+    <script>
+        let configurations = [];
+        let clients = [];
+        let currentConflicts = [];
+        let filteredConfigurations = [];
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadClients();
+            loadConfigurations();
+            checkConflicts();
+
+            // Получить ID клиента из URL, если присутствует
+            const urlParams = new URLSearchParams(window.location.search);
+            const clientId = urlParams.get('clientId');
+            if (clientId) {
+                setTimeout(() => {
+                    const parts = clientId.split('_');
+                    if (parts.length === 2) {
+                        showAddConfigModal();
+                        document.getElementById('configType').value = 'specific';
+                        updateConfigType();
+                        document.getElementById('computerName').value = parts[0];
+                        document.getElementById('userName').value = parts[1];
+                    }
+                }, 500);
+            }
+        });
+
+        async function loadClients() {
+            try {
+                const response = await fetch('/api/clients');
+                clients = await response.json();
+                populateClientDropdowns();
+
+            } catch (error) {
+                console.error('Ошибка загрузки клиентов:', error);
+                showNotification('Не удалось загрузить клиентов', 'error');
+            }
+        }
+
+        function populateClientDropdowns() {
+            const computerSelect = document.getElementById('computerName');
+            const userSelect = document.getElementById('userName');
+
+            // Получить уникальные имена компьютеров
+            const computers = [...new Set(clients.map(c => c.computerName))];
+            computerSelect.innerHTML = '<option value="">Выберите компьютер</option>';
+            computers.forEach(computer => {
+                const option = document.createElement('option');
+                option.value = computer;
+                option.textContent = computer;
+                computerSelect.appendChild(option);
+            });
+
+            // Получить уникальные имена пользователей
+            const users = [...new Set(clients.map(c => c.userName))];
+            userSelect.innerHTML = '<option value="">Выберите пользователя</option>';
+            users.forEach(user => {
+                const option = document.createElement('option');
+                option.value = user;
+                option.textContent = user;
+                userSelect.appendChild(option);
+            });
+        }
+
+        async function loadConfigurations() {
+            showLoading(true);
+
+            try {
+                const response = await fetch('/api/configurations');
+                if (!response.ok) throw new Error('Не удалось загрузить конфигурации');
+
+                configurations = await response.json();
+                filteredConfigurations = configurations;
+                updateStatistics();
+                displayConfigurations();
+
+            } catch (error) {
+                console.error('Ошибка загрузки конфигураций:', error);
+                showNotification('Не удалось загрузить конфигурации', 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        function updateStatistics() {
+            const total = configurations.length;
+            const computerConfigs = configurations.filter(c => c.computerName && !c.userName).length;
+            const userConfigs = configurations.filter(c => !c.computerName && c.userName).length;
+            const conflictCount = currentConflicts.length;
+
+            document.getElementById('totalConfigs').textContent = total;
+            document.getElementById('computerConfigs').textContent = computerConfigs;
+            document.getElementById('userConfigs').textContent = userConfigs;
+            document.getElementById('totalConflicts').textContent = conflictCount;
+        }
+
+        function displayConfigurations() {
+            const tbody = document.getElementById('configurationsTable');
+            const emptyState = document.getElementById('configsEmpty');
+
+            if (filteredConfigurations.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            tbody.innerHTML = '';
+
+            filteredConfigurations.forEach(config => {
+                const type = getConfigType(config);
+                const target = getConfigTarget(config);
+                const features = getFeaturesList(config);
+                const status = getConfigStatus(config);
+
+                const row = document.createElement('tr');
+                row.className = 'hover';
+
+                row.innerHTML = `
+                    <td>
+                        <div class="badge ${type.class} gap-2">
+                            <i class="${type.icon}"></i>
+                            ${type.text}
+                        </div>
+                    </td>
+                    <td>
+                        <div class="font-semibold">${target}</div>
+                        ${config.priority > 0 ? `<div class="text-xs opacity-70">Приоритет ${config.priority}</div>` : ''}
+                    </td>
+                    <td>
+                        <div class="badge badge-outline">Приоритет ${config.priority}</div>
+                    </td>
+                    <td>
+                        <span class="font-mono text-sm">${config.screenshotInterval}с</span>
+                        <div class="text-xs opacity-70">${getIntervalDescription(config.screenshotInterval, 'screenshot')}</div>
+                    </td>
+                    <td>
+                        <span class="font-mono text-sm">${config.activityLogInterval}с</span>
+                        <div class="text-xs opacity-70">${getIntervalDescription(config.activityLogInterval, 'activity')}</div>
+                    </td>
+                    <td>
+                        <div class="flex flex-wrap gap-1">
+                            ${features}
+                        </div>
+                    </td>
+                    <td>
+                        <div class="badge ${status.class} gap-2">
+                            <i class="${status.icon}"></i>
+                            ${status.text}
+                        </div>
+                    </td>
+                    <td>
+                        <div class="flex gap-1">
+                            <button class="btn btn-xs btn-primary" onclick="editConfiguration(${config.id})" title="Редактировать">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn btn-xs btn-secondary" onclick="duplicateConfiguration(${config.id})" title="Дублировать">
+                                <i class="fas fa-copy"></i>
+                            </button>
+                            <button class="btn btn-xs btn-error" onclick="deleteConfiguration(${config.id})"
+                                    ${config.priority === 0 ? 'disabled title="Нельзя удалить конфигурацию по умолчанию"' : 'title="Удалить"'}>
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+
+                tbody.appendChild(row);
+            });
+        }
+
+        function getConfigType(config) {
+            if (config.computerName && config.userName) {
+                return { text: 'Конкретная', class: 'badge-secondary', icon: 'fas fa-bullseye' };
+            } else if (config.computerName) {
+                return { text: 'Компьютер', class: 'badge-primary', icon: 'fas fa-desktop' };
+            } else if (config.userName) {
+                return { text: 'Пользователь', class: 'badge-accent', icon: 'fas fa-user' };
+            } else {
+                return { text: 'По умолчанию', class: 'badge-neutral', icon: 'fas fa-globe' };
+            }
+        }
+
+        function getConfigTarget(config) {
+            if (config.computerName && config.userName) {
+                return `${config.computerName} + ${config.userName}`;
+            } else if (config.computerName) {
+                return config.computerName;
+            } else if (config.userName) {
+                return config.userName;
+            } else {
+                return 'Все клиенты';
+            }
+        }
+
+        function getFeaturesList(config) {
+            const features = [];
+            if (config.enableProcessMonitoring) features.push('<span class="badge badge-xs badge-primary">Процессы</span>');
+            if (config.enableWebsiteTracking) features.push('<span class="badge badge-xs badge-accent">Веб</span>');
+
+            return features.join(' ');
+        }
+
+        function getConfigStatus(config) {
+            const now = new Date();
+            const updated = new Date(config.updatedAt);
+            const daysSinceUpdate = Math.floor((now - updated) / (1000 * 60 * 60 * 24));
+
+            if (daysSinceUpdate === 0) {
+                return { text: 'Недавний', class: 'badge-success', icon: 'fas fa-check' };
+            } else if (daysSinceUpdate < 7) {
+                return { text: 'Активный', class: 'badge-info', icon: 'fas fa-clock' };
+            } else {
+                return { text: 'Старый', class: 'badge-warning', icon: 'fas fa-exclamation' };
+            }
+        }
+
+        function getIntervalDescription(interval, type) {
+            if (type === 'screenshot') {
+                if (interval <= 10) return 'Очень быстро';
+                if (interval <= 30) return 'Быстро';
+                if (interval <= 60) return 'Нормально';
+                return 'Медленно';
+            } else {
+                if (interval <= 3) return 'Очень быстро';
+                if (interval <= 5) return 'Быстро';
+                if (interval <= 10) return 'Нормально';
+                return 'Медленно';
+            }
+        }
+
+        function showLoading(show) {
+            const loading = document.getElementById('configsLoading');
+            const table = document.querySelector('#configurationsTable').parentElement;
+
+            if (show) {
+                loading.classList.remove('hidden');
+                table.style.opacity = '0.5';
+            } else {
+                loading.classList.add('hidden');
+                table.style.opacity = '1';
+            }
+        }
+
+        function showAddConfigModal() {
+            resetConfigForm();
+            document.getElementById('modalTitle').textContent = 'Добавить конфигурацию';
+            document.getElementById('configModal').showModal();
+        }
+
+        function editConfiguration(configId) {
+            const config = configurations.find(c => c.id === configId);
+            if (!config) return;
+
+            populateConfigForm(config);
+            document.getElementById('modalTitle').textContent = 'Редактировать конфигурацию';
+            document.getElementById('configModal').showModal();
+        }
+
+        function duplicateConfiguration(configId) {
+            const config = configurations.find(c => c.id === configId);
+            if (!config) return;
+
+            const duplicate = { ...config };
+            duplicate.id = 0; // Новая конфигурация
+            delete duplicate.createdAt;
+            delete duplicate.updatedAt;
+
+            populateConfigForm(duplicate);
+            document.getElementById('modalTitle').textContent = 'Дублировать конфигурацию';
+            document.getElementById('configModal').showModal();
+        }
+
+        function populateConfigForm(config) {
+            document.getElementById('configId').value = config.id;
+            document.getElementById('priority').value = config.priority;
+            document.getElementById('screenshotInterval').value = config.screenshotInterval;
+            document.getElementById('screenshotIntervalRange').value = config.screenshotInterval;
+            document.getElementById('activityInterval').value = config.activityLogInterval;
+            document.getElementById('activityIntervalRange').value = config.activityLogInterval;
+            document.getElementById('enableProcessMonitoring').checked = config.enableProcessMonitoring;
+            document.getElementById('enableWebsiteTracking').checked = config.enableWebsiteTracking;
+            document.getElementById('blockedProcesses').value = config.blockedProcesses || '';
+            document.getElementById('monitoredProcesses').value = config.monitoredProcesses || '';
+
+            // Установить тип конфигурации и цель
+            if (config.computerName && config.userName) {
+                document.getElementById('configType').value = 'specific';
+                document.getElementById('computerName').value = config.computerName;
+                document.getElementById('userName').value = config.userName;
+            } else if (config.computerName) {
+                document.getElementById('configType').value = 'computer';
+                document.getElementById('computerName').value = config.computerName;
+            } else if (config.userName) {
+                document.getElementById('configType').value = 'user';
+                document.getElementById('userName').value = config.userName;
+            } else {
+                document.getElementById('configType').value = 'default';
+            }
+
+            updateConfigType();
+        }
+
+        function resetConfigForm() {
+            document.getElementById('configForm').reset();
+            document.getElementById('configId').value = '0';
+            document.getElementById('priority').value = '1';
+            document.getElementById('screenshotInterval').value = '30';
+            document.getElementById('screenshotIntervalRange').value = '30';
+            document.getElementById('activityInterval').value = '5';
+            document.getElementById('activityIntervalRange').value = '5';
+            document.getElementById('enableProcessMonitoring').checked = true;
+            document.getElementById('enableWebsiteTracking').checked = true;
+            updateConfigType();
+        }
+
+        function updateConfigType() {
+            const type = document.getElementById('configType').value;
+            const computerField = document.getElementById('computerNameField');
+            const userField = document.getElementById('userNameField');
+            const priorityField = document.getElementById('priority');
+
+            // Показать/скрыть поля в зависимости от типа
+            computerField.style.display = (type === 'computer' || type === 'specific') ? 'block' : 'none';
+            userField.style.display = (type === 'user' || type === 'specific') ? 'block' : 'none';
+
+            // Установить приоритет на основе типа
+            switch (type) {
+                case 'default':
+                    priorityField.value = '0';
+                    priorityField.disabled = true;
+                    break;
+                case 'user':
+                    priorityField.value = '1';
+                    priorityField.disabled = false;
+                    break;
+                case 'computer':
+                    priorityField.value = '2';
+                    priorityField.disabled = false;
+                    break;
+                case 'specific':
+                    priorityField.value = '3';
+                    priorityField.disabled = false;
+                    break;
+            }
+        }
+
+        function updateIntervalDisplay(type) {
+            if (type === 'screenshot') {
+                const range = document.getElementById('screenshotIntervalRange');
+                document.getElementById('screenshotInterval').value = range.value;
+            } else {
+                const range = document.getElementById('activityIntervalRange');
+                document.getElementById('activityInterval').value = range.value;
+            }
+        }
+
+        function updateRangeDisplay(type) {
+            if (type === 'screenshot') {
+                const input = document.getElementById('screenshotInterval');
+                document.getElementById('screenshotIntervalRange').value = input.value;
+            } else {
+                const input = document.getElementById('activityInterval');
+                document.getElementById('activityIntervalRange').value = input.value;
+            }
+        }
+
+        function applyTemplate(templateType) {
+            resetConfigForm();
+
+            switch (templateType) {
+                case 'basic':
+                    document.getElementById('screenshotInterval').value = '60';
+                    document.getElementById('screenshotIntervalRange').value = '60';
+                    document.getElementById('activityInterval').value = '10';
+                    document.getElementById('activityIntervalRange').value = '10';
+                    document.getElementById('enableWebsiteTracking').checked = false;
+                    break;
+                case 'standard':
+                    document.getElementById('screenshotInterval').value = '30';
+                    document.getElementById('screenshotIntervalRange').value = '30';
+                    document.getElementById('activityInterval').value = '5';
+                    document.getElementById('activityIntervalRange').value = '5';
+                    break;
+                case 'intensive':
+                    document.getElementById('screenshotInterval').value = '10';
+                    document.getElementById('screenshotIntervalRange').value = '10';
+                    document.getElementById('activityInterval').value = '2';
+                    document.getElementById('activityIntervalRange').value = '2';
+                    break;
+            }
+
+            showAddConfigModal();
+            showNotification(`Применен шаблон ${templateType === 'basic' ? 'базового' : templateType === 'standard' ? 'стандартного' : 'интенсивного'} мониторинга`, 'success');
+        }
+
+        async function saveConfiguration() {
+            const configData = {
+                id: parseInt(document.getElementById('configId').value),
+                computerName: document.getElementById('computerName').value || null,
+                userName: document.getElementById('userName').value || null,
+                priority: parseInt(document.getElementById('priority').value),
+                screenshotInterval: parseInt(document.getElementById('screenshotInterval').value),
+                activityLogInterval: parseInt(document.getElementById('activityInterval').value),
+                enableProcessMonitoring: document.getElementById('enableProcessMonitoring').checked,
+                enableWebsiteTracking: document.getElementById('enableWebsiteTracking').checked,
+                blockedProcesses: document.getElementById('blockedProcesses').value,
+                monitoredProcesses: document.getElementById('monitoredProcesses').value
+            };
+
+            // Валидация
+            if (configData.screenshotInterval < 5) {
+                showNotification('Интервал скриншотов должен быть не менее 5 секунд', 'error');
+                return;
+            }
+
+            if (configData.activityLogInterval < 1) {
+                showNotification('Интервал журнала активности должен быть не менее 1 секунды', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/configurations', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(configData)
+                });
+
+                if (response.ok) {
+                    document.getElementById('configModal').close();
+                    loadConfigurations();
+                    checkConflicts();
+                    showNotification('Конфигурация успешно сохранена!', 'success');
+                } else {
+                    throw new Error('Не удалось сохранить конфигурацию');
+                }
+
+            } catch (error) {
+                console.error('Ошибка сохранения конфигурации:', error);
+                showNotification('Ошибка сохранения конфигурации: ' + error.message, 'error');
+            }
+        }
+
+        async function deleteConfiguration(configId) {
+            if (!confirm('Вы уверены, что хотите удалить эту конфигурацию?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/configurations/${configId}`, {
+                    method: 'DELETE'
+                });
+
+                if (response.ok) {
+                    loadConfigurations();
+                    checkConflicts();
+                    showNotification('Конфигурация успешно удалена', 'success');
+                } else {
+                    throw new Error('Не удалось удалить конфигурацию');
+                }
+
+            } catch (error) {
+                console.error('Ошибка удаления конфигурации:', error);
+                showNotification('Ошибка удаления конфигурации: ' + error.message, 'error');
+            }
+        }
+
+        async function checkConflicts() {
+            try {
+                const response = await fetch('/api/configuration-conflicts');
+                currentConflicts = await response.json();
+
+                const alertDiv = document.getElementById('conflictsAlert');
+                const conflictsList = document.getElementById('conflictsList');
+
+                if (currentConflicts.length > 0) {
+                    alertDiv.classList.remove('hidden');
+                    conflictsList.innerHTML = currentConflicts.map(conflict =>
+                        `<div class="mb-2">
+                            <i class="fas fa-exclamation-circle mr-2"></i>
+                            ${conflict}
+                        </div>`
+                    ).join('');
+                } else {
+                    alertDiv.classList.add('hidden');
+                }
+
+                updateStatistics();
+
+            } catch (error) {
+                console.error('Ошибка проверки конфликтов:', error);
+            }
+        }
+
+        function filterConfigurations() {
+            const filter = document.getElementById('configFilter').value;
+            const search = document.getElementById('configSearch').value.toLowerCase();
+
+            filteredConfigurations = configurations.filter(config => {
+                const matchesFilter = !filter || getConfigType(config).text.toLowerCase() === filter;
+                const matchesSearch = !search ||
+                    getConfigTarget(config).toLowerCase().includes(search) ||
+                    (config.blockedProcesses && config.blockedProcesses.toLowerCase().includes(search)) ||
+                    (config.monitoredProcesses && config.monitoredProcesses.toLowerCase().includes(search));
+
+                return matchesFilter && matchesSearch;
+            });
+
+            displayConfigurations();
+        }
+
+        function searchConfigurations() {
+            filterConfigurations();
+        }
+
+        function refreshConfigurations() {
+            loadConfigurations();
+            checkConflicts();
+        }
+
+        function testConfiguration() {
+            showNotification('Тест конфигурации запущен - проверьте журналы клиентов', 'info');
+        }
+    </script>
+}

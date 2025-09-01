@@ -1,0 +1,771 @@
+﻿@page
+@model EmployeeMonitoringServer.Pages.ClientsModel
+@{
+    ViewData["Title"] = "Управление клиентами";
+}
+
+<div class="space-y-8">
+
+    <div class="flex justify-between items-center">
+        <div>
+            <h1 class="text-4xl font-bold">
+                <i class="fas fa-users text-primary mr-3"></i>
+                Управление клиентами
+            </h1>
+            <p class="text-lg opacity-70 mt-2">Мониторинг и управление всеми подключенными сотрудниками</p>
+        </div>
+        <div class="flex gap-4">
+            <button class="btn btn-primary" onclick="refreshClients()">
+                <i class="fas fa-sync-alt mr-2"></i>
+                Обновить
+            </button>
+            <button class="btn btn-outline" onclick="exportClientList()">
+                <i class="fas fa-file-export mr-2"></i>
+                Экспорт списка
+            </button>
+        </div>
+    </div>
+
+
+    <div class="card bg-base-100 shadow-xl">
+        <div class="card-body">
+            <h3 class="card-title mb-4">
+                <i class="fas fa-search text-primary mr-2"></i>
+                Поиск и фильтрация
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div class="form-control">
+                    <label class="label">
+                        <span class="label-text">Поиск</span>
+                    </label>
+                    <input type="text" placeholder="Имя компьютера или пользователя..."
+                           class="input input-bordered" id="searchInput" onkeyup="searchClients()">
+                </div>
+                <div class="form-control">
+                    <label class="label">
+                        <span class="label-text">Статус</span>
+                    </label>
+                    <select class="select select-bordered" id="statusFilter" onchange="filterClients()">
+                        <option value="">Все статусы</option>
+                        <option value="online">Онлайн</option>
+                        <option value="offline">Оффлайн</option>
+                    </select>
+                </div>
+                <div class="form-control">
+                    <label class="label">
+                        <span class="label-text">Сортировка</span>
+                    </label>
+                    <select class="select select-bordered" id="sortBy" onchange="sortClients()">
+                        <option value="lastSeen">По последнему визиту</option>
+                        <option value="computerName">По имени компьютера</option>
+                        <option value="userName">По имени пользователя</option>
+                        <option value="status">По статусу</option>
+                    </select>
+                </div>
+                <div class="form-control">
+                    <label class="label">
+                        <span class="label-text">Вид</span>
+                    </label>
+                    <select class="select select-bordered" id="viewMode" onchange="changeViewMode()">
+                        <option value="cards">Карточки</option>
+                        <option value="table">Таблица</option>
+                        <option value="grid">Сетка</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <div class="card bg-gradient-to-br from-green-500 to-green-700 text-white">
+            <div class="card-body">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="card-title text-3xl" id="totalOnline">0</h2>
+                        <p class="opacity-80">Сейчас онлайн</p>
+                    </div>
+                    <i class="fas fa-circle text-4xl opacity-50 animate-pulse"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="card bg-gradient-to-br from-red-500 to-red-700 text-white">
+            <div class="card-body">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="card-title text-3xl" id="totalOffline">0</h2>
+                        <p class="opacity-80">Оффлайн</p>
+                    </div>
+                    <i class="fas fa-times-circle text-4xl opacity-50"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="card bg-gradient-to-br from-blue-500 to-blue-700 text-white">
+            <div class="card-body">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="card-title text-3xl" id="totalClients">0</h2>
+                        <p class="opacity-80">Всего клиентов</p>
+                    </div>
+                    <i class="fas fa-users text-4xl opacity-50"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="card bg-gradient-to-br from-purple-500 to-purple-700 text-white">
+            <div class="card-body">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="card-title text-3xl" id="totalActive">0</h2>
+                        <p class="opacity-80">Активны сегодня</p>
+                    </div>
+                    <i class="fas fa-chart-line text-4xl opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <div class="card bg-base-100 shadow-xl">
+        <div class="card-body">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="card-title">
+                    <i class="fas fa-desktop text-primary mr-2"></i>
+                    Подключенные клиенты
+                </h2>
+                <div class="badge badge-lg badge-outline">
+                    <span id="clientCount">0</span> клиентов
+                </div>
+            </div>
+
+
+            <div id="cardView" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            </div>
+
+
+            <div id="tableView" class="overflow-x-auto hidden">
+                <table class="table table-zebra w-full">
+                    <thead>
+                        <tr>
+                            <th>Статус</th>
+                            <th>Компьютер</th>
+                            <th>Пользователь</th>
+                            <th>ОС</th>
+                            <th>Последний визит</th>
+                            <th>Версия</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody id="clientsTableBody">
+                    </tbody>
+                </table>
+            </div>
+
+
+            <div id="gridView" class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4 hidden">
+            </div>
+
+
+            <div id="emptyState" class="text-center py-12 hidden">
+                <i class="fas fa-users text-6xl text-gray-300 mb-4"></i>
+                <h3 class="text-xl font-semibold mb-2">Клиенты не найдены</h3>
+                <p class="text-gray-600">Ни один клиент не соответствует текущим фильтрам</p>
+            </div>
+
+
+            <div id="loadingState" class="flex justify-center items-center py-12">
+                <div class="loading loading-spinner loading-lg text-primary"></div>
+                <span class="ml-4 text-lg">Загрузка клиентов...</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<dialog id="clientModal" class="modal">
+    <div class="modal-box w-11/12 max-w-5xl">
+        <div class="flex justify-between items-center mb-6">
+            <h3 class="font-bold text-lg">
+                <i class="fas fa-desktop text-primary mr-2"></i>
+                Детали клиента
+            </h3>
+            <button class="btn btn-sm btn-circle" onclick="document.getElementById('clientModal').close()">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+            <div class="space-y-4">
+                <div class="card bg-base-200">
+                    <div class="card-body">
+                        <h4 class="font-bold mb-3">
+                            <i class="fas fa-info-circle text-primary mr-2"></i>
+                            Системная информация
+                        </h4>
+                        <div class="space-y-2" id="clientSystemInfo">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card bg-base-200">
+                    <div class="card-body">
+                        <h4 class="font-bold mb-3">
+                            <i class="fas fa-chart-bar text-primary mr-2"></i>
+                            Статистика активности
+                        </h4>
+                        <div class="space-y-2" id="clientStats">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+
+            <div class="space-y-4">
+                <div class="card bg-base-200">
+                    <div class="card-body">
+                        <h4 class="font-bold mb-3">
+                            <i class="fas fa-cogs text-primary mr-2"></i>
+                            Быстрые действия
+                        </h4>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button class="btn btn-sm btn-primary" onclick="viewScreenshots()">
+                                <i class="fas fa-camera mr-2"></i>
+                                Скриншоты
+                            </button>
+                            <button class="btn btn-sm btn-secondary" onclick="viewActivities()">
+                                <i class="fas fa-chart-line mr-2"></i>
+                                Активность
+                            </button>
+                            <button class="btn btn-sm btn-accent" onclick="configureClient()">
+                                <i class="fas fa-cog mr-2"></i>
+                                Настроить
+                            </button>
+                            <button class="btn btn-sm btn-outline" onclick="generateReport()">
+                                <i class="fas fa-file-alt mr-2"></i>
+                                Отчет
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card bg-base-200">
+                    <div class="card-body">
+                        <h4 class="font-bold mb-3">
+                            <i class="fas fa-clock text-primary mr-2"></i>
+                            История подключений
+                        </h4>
+                        <div class="space-y-2" id="connectionHistory">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card bg-base-200">
+                    <div class="card-body">
+                        <h4 class="font-bold mb-3">
+                            <i class="fas fa-exclamation-triangle text-warning mr-2"></i>
+                            Действия администратора
+                        </h4>
+                        <div class="space-y-2">
+                            <button class="btn btn-sm btn-warning w-full" onclick="sendMessage()">
+                                <i class="fas fa-envelope mr-2"></i>
+                                Отправить сообщение
+                            </button>
+                            <button class="btn btn-sm btn-error w-full" onclick="disconnectClient()">
+                                <i class="fas fa-power-off mr-2"></i>
+                                Принудительное отключение
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</dialog>
+
+@section Scripts {
+    <script>
+        let clients = [];
+        let filteredClients = [];
+        let currentClient = null;
+        let viewMode = 'cards';
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadClients();
+            setInterval(loadClients, 30000); // Обновление каждые 30 секунд
+        });
+
+        async function loadClients() {
+            try {
+                const response = await fetch('/api/clients');
+                if (!response.ok) throw new Error('Не удалось загрузить клиентов');
+
+                clients = await response.json();
+                filteredClients = clients;
+                updateStatistics();
+                displayClients();
+
+                document.getElementById('loadingState').classList.add('hidden');
+
+            } catch (error) {
+                console.error('Ошибка загрузки клиентов:', error);
+                showNotification('Не удалось загрузить клиентов: ' + error.message, 'error');
+                document.getElementById('loadingState').classList.add('hidden');
+            }
+        }
+
+        function updateStatistics() {
+            const online = clients.filter(c => c.isOnline).length;
+            const offline = clients.length - online;
+            const activeToday = clients.filter(c => {
+                const lastSeen = new Date(c.lastSeen);
+                const today = new Date();
+                return lastSeen.toDateString() === today.toDateString();
+            }).length;
+
+            document.getElementById('totalOnline').textContent = online;
+            document.getElementById('totalOffline').textContent = offline;
+            document.getElementById('totalClients').textContent = clients.length;
+            document.getElementById('totalActive').textContent = activeToday;
+            document.getElementById('clientCount').textContent = filteredClients.length;
+        }
+
+        function displayClients() {
+            const cardView = document.getElementById('cardView');
+            const tableView = document.getElementById('tableView');
+            const gridView = document.getElementById('gridView');
+            const emptyState = document.getElementById('emptyState');
+
+            // Сначала скрыть все виды
+            cardView.classList.add('hidden');
+            tableView.classList.add('hidden');
+            gridView.classList.add('hidden');
+            emptyState.classList.add('hidden');
+
+            if (filteredClients.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            switch (viewMode) {
+                case 'cards':
+                    displayCardView();
+                    cardView.classList.remove('hidden');
+                    break;
+                case 'table':
+                    displayTableView();
+                    tableView.classList.remove('hidden');
+                    break;
+                case 'grid':
+                    displayGridView();
+                    gridView.classList.remove('hidden');
+                    break;
+            }
+        }
+
+        function displayCardView() {
+            const cardView = document.getElementById('cardView');
+            cardView.innerHTML = '';
+
+            filteredClients.forEach(client => {
+                const lastSeenDate = new Date(client.lastSeen);
+                const timeAgo = getTimeAgo(lastSeenDate);
+
+                const card = document.createElement('div');
+                card.className = 'card bg-base-200 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer';
+
+                if (client.isOnline) {
+                    card.classList.add('ring-2', 'ring-success', 'ring-opacity-50');
+                }
+
+                card.innerHTML = `
+                    <div class="card-body">
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="flex items-center gap-3">
+                                <div class="avatar placeholder">
+                                    <div class="bg-primary text-primary-content rounded-full w-12">
+                                        <i class="fas fa-desktop text-xl"></i>
+                                    </div>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-lg">${client.computerName}</h3>
+                                    <p class="text-sm opacity-70">${client.userName}</p>
+                                </div>
+                            </div>
+                            <div class="badge ${client.isOnline ? 'badge-success' : 'badge-error'} gap-2">
+                                <i class="fas fa-circle text-xs"></i>
+                                ${client.isOnline ? 'Онлайн' : 'Оффлайн'}
+                            </div>
+                        </div>
+
+                        <div class="space-y-2 text-sm">
+                            <div class="flex justify-between">
+                                <span class="opacity-70">ОС:</span>
+                                <span>${client.operatingSystem}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="opacity-70">Домен:</span>
+                                <span>${client.domain || 'Н/Д'}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="opacity-70">Версия:</span>
+                                <span>${client.clientVersion}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="opacity-70">Последний визит:</span>
+                                <span>${timeAgo}</span>
+                            </div>
+                        </div>
+
+                        <div class="card-actions justify-end mt-4">
+                            <button class="btn btn-sm btn-primary" onclick="event.stopPropagation(); viewScreenshots('${client.clientId}')">
+                                <i class="fas fa-camera mr-1"></i>
+                                Скриншоты
+                            </button>
+                            <button class="btn btn-sm btn-outline" onclick="event.stopPropagation(); showClientDetails('${client.clientId}')">
+                                <i class="fas fa-info mr-1"></i>
+                                Детали
+                            </button>
+                        </div>
+                    </div>
+                `;
+
+                card.addEventListener('click', () => showClientDetails(client.clientId));
+                cardView.appendChild(card);
+            });
+        }
+
+        function displayTableView() {
+            const tbody = document.getElementById('clientsTableBody');
+            tbody.innerHTML = '';
+
+            filteredClients.forEach(client => {
+                const lastSeenDate = new Date(client.lastSeen);
+                const timeAgo = getTimeAgo(lastSeenDate);
+
+                const row = document.createElement('tr');
+                row.className = 'hover cursor-pointer';
+                row.innerHTML = `
+                    <td>
+                        <div class="badge ${client.isOnline ? 'badge-success' : 'badge-error'} gap-2">
+                            <i class="fas fa-circle text-xs"></i>
+                            ${client.isOnline ? 'Онлайн' : 'Оффлайн'}
+                        </div>
+                    </td>
+                    <td>
+                        <div class="flex items-center gap-3">
+                            <div class="avatar placeholder">
+                                <div class="bg-primary text-primary-content rounded-full w-8">
+                                    <i class="fas fa-desktop text-sm"></i>
+                                </div>
+                            </div>
+                            <span class="font-semibold">${client.computerName}</span>
+                        </div>
+                    </td>
+                    <td>${client.userName}</td>
+                    <td>${client.operatingSystem}</td>
+                    <td>${timeAgo}</td>
+                    <td>
+                        <div class="badge badge-outline">${client.clientVersion}</div>
+                    </td>
+                    <td>
+                        <div class="flex gap-2">
+                            <button class="btn btn-xs btn-primary" onclick="event.stopPropagation(); viewScreenshots('${client.clientId}')">
+                                <i class="fas fa-camera"></i>
+                            </button>
+                            <button class="btn btn-xs btn-outline" onclick="event.stopPropagation(); showClientDetails('${client.clientId}')">
+                                <i class="fas fa-info"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+
+                row.addEventListener('click', () => showClientDetails(client.clientId));
+                tbody.appendChild(row);
+            });
+        }
+
+        function displayGridView() {
+            const gridView = document.getElementById('gridView');
+            gridView.innerHTML = '';
+
+            filteredClients.forEach(client => {
+                const grid = document.createElement('div');
+                grid.className = 'card bg-base-200 shadow-md hover:shadow-lg transition-all duration-300 cursor-pointer';
+
+                if (client.isOnline) {
+                    grid.classList.add('ring-2', 'ring-success', 'ring-opacity-50');
+                }
+
+                grid.innerHTML = `
+                    <div class="card-body p-4 text-center">
+                        <div class="avatar placeholder mb-2">
+                            <div class="bg-primary text-primary-content rounded-full w-12">
+                                <i class="fas fa-desktop"></i>
+                            </div>
+                        </div>
+                        <h4 class="font-bold text-sm">${client.computerName}</h4>
+                        <p class="text-xs opacity-70">${client.userName}</p>
+                        <div class="badge ${client.isOnline ? 'badge-success' : 'badge-error'} badge-xs mt-2">
+                            ${client.isOnline ? 'Онлайн' : 'Оффлайн'}
+                        </div>
+                    </div>
+                `;
+
+                grid.addEventListener('click', () => showClientDetails(client.clientId));
+                gridView.appendChild(grid);
+            });
+        }
+
+        function getTimeAgo(date) {
+            const now = new Date();
+            const diff = now - date;
+            const minutes = Math.floor(diff / 60000);
+            const hours = Math.floor(diff / 3600000);
+            const days = Math.floor(diff / 86400000);
+
+            if (minutes < 1) return 'Только что';
+            if (minutes < 60) return `${minutes} мин назад`;
+            if (hours < 24) return `${hours} ч назад`;
+            return `${days} дн назад`;
+        }
+
+        async function showClientDetails(clientId) {
+            currentClient = clients.find(c => c.clientId === clientId);
+            if (!currentClient) return;
+
+            // Заполнение системной информации
+            const systemInfo = document.getElementById('clientSystemInfo');
+            systemInfo.innerHTML = `
+                <div class="flex justify-between">
+                    <span class="font-semibold">Компьютер:</span>
+                    <span>${currentClient.computerName}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="font-semibold">Пользователь:</span>
+                    <span>${currentClient.userName}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="font-semibold">Домен:</span>
+                    <span>${currentClient.domain || 'Н/Д'}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="font-semibold">ОС:</span>
+                    <span>${currentClient.operatingSystem}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="font-semibold">Версия:</span>
+                    <span>${currentClient.clientVersion}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="font-semibold">Статус:</span>
+                    <span class="badge ${currentClient.isOnline ? 'badge-success' : 'badge-error'} badge-sm">
+                        ${currentClient.isOnline ? 'Онлайн' : 'Оффлайн'}
+                    </span>
+                </div>
+            `;
+
+            // Загрузка статистики клиента
+            try {
+                const response = await fetch(`/api/clients/${clientId}/stats`);
+                if (response.ok) {
+                    const stats = await response.json();
+
+                    const clientStats = document.getElementById('clientStats');
+                    clientStats.innerHTML = `
+                        <div class="flex justify-between">
+                            <span class="font-semibold">Скриншотов сегодня:</span>
+                            <span>${stats.screenshotsToday || 0}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="font-semibold">Активность сегодня:</span>
+                            <span>${stats.activitiesToday || 0}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="font-semibold">Последняя активность:</span>
+                            <span>${stats.lastActivity ? new Date(stats.lastActivity).toLocaleString() : 'Н/Д'}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="font-semibold">Последний процесс:</span>
+                            <span>${stats.lastProcess || 'Н/Д'}</span>
+                        </div>
+                    `;
+                } else {
+                    throw new Error('Не удалось загрузить статистику');
+                }
+            } catch (error) {
+                document.getElementById('clientStats').innerHTML = '<p class="text-gray-500">Статистика недоступна</p>';
+            }
+
+            // История подключений
+            const connectionHistory = document.getElementById('connectionHistory');
+            connectionHistory.innerHTML = `
+                <div class="text-sm space-y-1">
+                    <div class="flex justify-between">
+                        <span>Первое подключение:</span>
+                        <span>${new Date(currentClient.firstSeen).toLocaleString()}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>Последний визит:</span>
+                        <span>${new Date(currentClient.lastSeen).toLocaleString()}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>Время работы:</span>
+                        <span>${calculateUptime(currentClient.firstSeen, currentClient.lastSeen)}</span>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('clientModal').showModal();
+        }
+
+        function calculateUptime(firstSeen, lastSeen) {
+            const start = new Date(firstSeen);
+            const end = new Date(lastSeen);
+            const diff = end - start;
+            const days = Math.floor(diff / 86400000);
+            const hours = Math.floor((diff % 86400000) / 3600000);
+            return `${days} дн ${hours} ч`;
+        }
+
+        function searchClients() {
+            filterAndDisplayClients();
+        }
+
+        function filterClients() {
+            filterAndDisplayClients();
+        }
+
+        function filterAndDisplayClients() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const statusFilter = document.getElementById('statusFilter').value;
+
+            filteredClients = clients.filter(client => {
+                const matchesSearch = !searchTerm ||
+                    client.computerName.toLowerCase().includes(searchTerm) ||
+                    client.userName.toLowerCase().includes(searchTerm);
+
+                const matchesStatus = !statusFilter ||
+                    (statusFilter === 'online' && client.isOnline) ||
+                    (statusFilter === 'offline' && !client.isOnline);
+
+                return matchesSearch && matchesStatus;
+            });
+
+            sortClients();
+            updateStatistics();
+            displayClients();
+        }
+
+        function sortClients() {
+            const sortBy = document.getElementById('sortBy').value;
+
+            filteredClients.sort((a, b) => {
+                switch (sortBy) {
+                    case 'computerName':
+                        return a.computerName.localeCompare(b.computerName);
+                    case 'userName':
+                        return a.userName.localeCompare(b.userName);
+                    case 'status':
+                        return b.isOnline - a.isOnline;
+                    case 'lastSeen':
+                    default:
+                        return new Date(b.lastSeen) - new Date(a.lastSeen);
+                }
+            });
+
+            displayClients();
+        }
+
+        function changeViewMode() {
+            viewMode = document.getElementById('viewMode').value;
+            displayClients();
+        }
+
+        function refreshClients() {
+            document.getElementById('loadingState').classList.remove('hidden');
+            loadClients();
+        }
+
+        function exportClientList() {
+            const csvContent = generateCSVExport();
+            const blob = new Blob([csvContent], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `клиенты-экспорт-${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+        }
+
+        function generateCSVExport() {
+            const headers = ['Имя компьютера', 'Имя пользователя', 'Домен', 'Операционная система', 'Статус', 'Версия клиента', 'Первое подключение', 'Последний визит'];
+            const rows = filteredClients.map(client => [
+                client.computerName,
+                client.userName,
+                client.domain || 'Н/Д',
+                client.operatingSystem,
+                client.isOnline ? 'Онлайн' : 'Оффлайн',
+                client.clientVersion,
+                new Date(client.firstSeen).toLocaleString(),
+                new Date(client.lastSeen).toLocaleString()
+            ]);
+
+            return [headers, ...rows].map(row => row.join(',')).join('\n');
+        }
+
+        // Функции действий модального окна
+        function viewScreenshots() {
+            if (!currentClient) return;
+            window.location.href = `/Screenshots?clientId=${currentClient.clientId}`;
+        }
+
+        function viewActivities() {
+            if (!currentClient) return;
+            window.location.href = `/Activities?clientId=${currentClient.clientId}`;
+        }
+
+        function configureClient() {
+            if (!currentClient) return;
+            window.location.href = `/Configuration?clientId=${currentClient.clientId}`;
+        }
+
+        function generateReport() {
+            if (!currentClient) return;
+            showNotification(`Генерация отчета для ${currentClient.computerName}...`, 'info');
+        }
+
+        function sendMessage() {
+            if (!currentClient) return;
+            showNotification('Функция отправки сообщений пока не реализована', 'info');
+        }
+
+        async function disconnectClient() {
+            if (!currentClient) return;
+
+            if (confirm(`Вы уверены, что хотите отключить ${currentClient.computerName}? Это отправит команду выключения клиенту.`)) {
+                try {
+                    const response = await fetch(`/api/client/${currentClient.clientId}/shutdown`, {
+                        method: 'POST'
+                    });
+
+                    if (response.ok) {
+                        showNotification(`Команда выключения отправлена на ${currentClient.computerName}`, 'success');
+                        document.getElementById('clientModal').close();
+                        // Обновить клиентов через короткую задержку
+                        setTimeout(() => {
+                            loadClients();
+                        }, 2000);
+                    } else {
+                        throw new Error('Не удалось отправить команду выключения');
+                    }
+                } catch (error) {
+                    console.error('Ошибка отправки команды выключения:', error);
+                    showNotification('Ошибка отправки команды выключения: ' + error.message, 'error');
+                }
+            }
+        }
+    </script>
+}

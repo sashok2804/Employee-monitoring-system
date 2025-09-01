@@ -1,0 +1,878 @@
+﻿@page
+@model EmployeeMonitoringServer.Pages.ScreenshotsModel
+@{
+    ViewData["Title"] = "Скриншоты";
+}
+
+<div class="space-y-8">
+
+    <div class="flex justify-between items-center">
+        <div>
+            <h1 class="text-4xl font-bold">
+                <i class="fas fa-camera text-primary mr-3"></i>
+                Мониторинг скриншотов
+            </h1>
+            <p class="text-lg opacity-70 mt-2">Просмотр и анализ скриншотов рабочих столов сотрудников</p>
+        </div>
+        <div class="flex gap-4">
+            <button class="btn btn-primary" onclick="refreshScreenshots()">
+                <i class="fas fa-sync-alt mr-2"></i>
+                Обновить
+            </button>
+            <button class="btn btn-outline" onclick="downloadScreenshots()">
+                <i class="fas fa-download mr-2"></i>
+                Скачать выбранные
+            </button>
+        </div>
+    </div>
+
+    <div class="card bg-base-100 shadow-xl">
+        <div class="card-body">
+            <h3 class="card-title mb-4">
+                <i class="fas fa-filter text-primary mr-2"></i>
+                Фильтры
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+                <div class="form-control">
+                    <label class="label">
+                        <span class="label-text">Клиент</span>
+                    </label>
+                    <select class="select select-bordered" id="clientFilter">
+                        <option value="">Все клиенты</option>
+                    </select>
+                </div>
+                <div class="form-control">
+                    <label class="label">
+                        <span class="label-text">Приложение</span>
+                    </label>
+                    <select class="select select-bordered" id="applicationFilter">
+                        <option value="">Все приложения</option>
+                    </select>
+                </div>
+                <div class="form-control">
+                    <label class="label">
+                        <span class="label-text">С даты</span>
+                    </label>
+                    <input type="datetime-local" class="input input-bordered" id="fromDate">
+                </div>
+                <div class="form-control">
+                    <label class="label">
+                        <span class="label-text">По дату</span>
+                    </label>
+                    <input type="datetime-local" class="input input-bordered" id="toDate">
+                </div>
+                <div class="form-control">
+                    <label class="label">
+                        <span class="label-text">Показать</span>
+                    </label>
+                    <select class="select select-bordered" id="flagFilter">
+                        <option value="">Все скриншоты</option>
+                        <option value="flagged">Только отмеченные</option>
+                        <option value="unflagged">Не отмеченные</option>
+                    </select>
+                </div>
+            </div>
+            <div class="card-actions justify-end mt-4">
+                <button class="btn btn-primary" onclick="applyFilters()">
+                    <i class="fas fa-search mr-2"></i>
+                    Применить
+                </button>
+                <button class="btn btn-ghost" onclick="clearFilters()">
+                    <i class="fas fa-times mr-2"></i>
+                    Очистить
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <div class="card bg-gradient-to-br from-blue-500 to-blue-700 text-white">
+            <div class="card-body">
+                <h2 class="card-title">
+                    <i class="fas fa-images mr-2"></i>
+                    Всего скриншотов
+                </h2>
+                <div class="stat-value text-3xl" id="totalScreenshots">0</div>
+                <div class="stat-desc text-blue-100">За выбранный период</div>
+            </div>
+        </div>
+
+        <div class="card bg-gradient-to-br from-green-500 to-green-700 text-white">
+            <div class="card-body">
+                <h2 class="card-title">
+                    <i class="fas fa-user mr-2"></i>
+                    Активные клиенты
+                </h2>
+                <div class="stat-value text-3xl" id="activeClients">0</div>
+                <div class="stat-desc text-green-100">Отслеживаемых в данный момент</div>
+            </div>
+        </div>
+
+        <div class="card bg-gradient-to-br from-purple-500 to-purple-700 text-white">
+            <div class="card-body">
+                <h2 class="card-title">
+                    <i class="fas fa-clock mr-2"></i>
+                    Последний скриншот
+                </h2>
+                <div class="stat-value text-lg" id="latestScreenshot">Загрузка...</div>
+                <div class="stat-desc text-purple-100">Самый новый снимок</div>
+            </div>
+        </div>
+
+        <div class="card bg-gradient-to-br from-orange-500 to-orange-700 text-white">
+            <div class="card-body">
+                <h2 class="card-title">
+                    <i class="fas fa-flag mr-2"></i>
+                    Отмеченные скриншоты
+                </h2>
+                <div class="stat-value text-2xl" id="flaggedCount">0</div>
+                <div class="stat-desc text-orange-100">Требуют внимания</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card bg-base-100 shadow-xl">
+        <div class="card-body">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="card-title">
+                    <i class="fas fa-th text-primary mr-2"></i>
+                    Галерея скриншотов
+                </h2>
+                <div class="flex gap-4 items-center">
+                    <div class="form-control">
+                        <label class="label">
+                            <span class="label-text">Элементов на странице:</span>
+                        </label>
+                        <select class="select select-sm select-bordered" id="pageSizeSelect" onchange="changePageSize()">
+                            <option value="12">12</option>
+                            <option value="24">24</option>
+                            <option value="48">48</option>
+                            <option value="96">96</option>
+                        </select>
+                    </div>
+                    <label class="cursor-pointer label">
+                        <input type="checkbox" class="checkbox checkbox-primary" id="selectAll" onchange="toggleSelectAll()">
+                        <span class="label-text ml-2">Выбрать все</span>
+                    </label>
+                    <div class="dropdown dropdown-end">
+                        <div tabindex="0" role="button" class="btn btn-sm btn-outline">
+                            <i class="fas fa-cog mr-2"></i>
+                            Настройки вида
+                        </div>
+                        <ul tabindex="0" class="dropdown-content z-[1] menu p-2 shadow bg-base-100 rounded-box w-52">
+                            <li><a onclick="setGridSize(2)"><i class="fas fa-th-large mr-2"></i>Крупная сетка</a></li>
+                            <li><a onclick="setGridSize(3)"><i class="fas fa-th mr-2"></i>Средняя сетка</a></li>
+                            <li><a onclick="setGridSize(4)"><i class="fas fa-th mr-2"></i>Мелкая сетка</a></li>
+                            <li><a onclick="toggleTimestamps()"><i class="fas fa-clock mr-2"></i>Показать время</a></li>
+                            <li><a onclick="toggleApplicationNames()"><i class="fas fa-tag mr-2"></i>Показать приложения</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div id="screenshotsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            </div>
+
+            <div id="loadingSpinner" class="flex justify-center items-center py-12 hidden">
+                <div class="loading loading-spinner loading-lg text-primary"></div>
+                <span class="ml-4 text-lg">Загрузка скриншотов...</span>
+            </div>
+
+            <div id="emptyState" class="text-center py-12 hidden">
+                <i class="fas fa-camera text-6xl text-gray-300 mb-4"></i>
+                <h3 class="text-xl font-semibold mb-2">Скриншоты не найдены</h3>
+                <p class="text-gray-600">Попробуйте изменить фильтры или проверьте подключение клиентов</p>
+            </div>
+
+            <div class="flex justify-center mt-8">
+                <div class="join">
+                    <button class="join-item btn" id="prevBtn" onclick="previousPage()">«</button>
+                    <button class="join-item btn btn-active" id="currentPageBtn">1</button>
+                    <button class="join-item btn" id="nextBtn" onclick="nextPage()">»</button>
+                </div>
+                <div class="ml-4 flex items-center">
+                    <span class="text-sm">Страница <span id="currentPageSpan">1</span> из <span id="totalPagesSpan">1</span></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<dialog id="screenshotModal" class="modal">
+    <div class="modal-box w-11/12 max-w-6xl">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="font-bold text-lg">
+                <i class="fas fa-camera text-primary mr-2"></i>
+                Детали скриншота
+            </h3>
+            <button class="btn btn-sm btn-circle" onclick="document.getElementById('screenshotModal').close()">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2">
+                <div class="card bg-base-200">
+                    <div class="card-body p-2">
+                        <img id="modalScreenshotImage" src="" alt="Скриншот" class="w-full h-auto rounded-lg shadow-lg">
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-4">
+                <div class="card bg-base-200">
+                    <div class="card-body">
+                        <h4 class="font-bold mb-3">
+                            <i class="fas fa-info-circle text-primary mr-2"></i>
+                            Информация
+                        </h4>
+                        <div class="space-y-2" id="screenshotDetails">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card bg-base-200">
+                    <div class="card-body">
+                        <h4 class="font-bold mb-3">
+                            <i class="fas fa-cogs text-primary mr-2"></i>
+                            Действия
+                        </h4>
+                        <div class="space-y-2">
+                            <button class="btn btn-sm btn-primary w-full" onclick="downloadSingle()">
+                                <i class="fas fa-download mr-2"></i>
+                                Скачать
+                            </button>
+                            <button class="btn btn-sm btn-outline w-full" onclick="viewFullscreen()">
+                                <i class="fas fa-expand mr-2"></i>
+                                На полный экран
+                            </button>
+                            <button class="btn btn-sm btn-warning w-full" onclick="toggleFlag()" id="flagButton">
+                                <i class="fas fa-flag mr-2"></i>
+                                <span id="flagButtonText">Отметить для проверки</span>
+                            </button>
+                            <button class="btn btn-sm btn-error w-full" onclick="deleteScreenshot()">
+                                <i class="fas fa-trash mr-2"></i>
+                                Удалить
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</dialog>
+
+@section Scripts {
+    <script>
+        let screenshots = [];
+        let applications = [];
+        let currentPage = 1;
+        let totalPages = 1;
+        let pageSize = 12;
+        let gridSize = 3;
+        let showTimestamps = true;
+        let showApplicationNames = true;
+        let selectedScreenshots = new Set();
+        let currentScreenshot = null;
+        let totalScreenshotsCount = 0;
+
+        // Функция для получения локального времени в формате datetime-local (без учета часового пояса)
+        function getLocalDateTimeString(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            const hours = String(date.getHours()).padStart(2, '0');
+            const minutes = String(date.getMinutes()).padStart(2, '0');
+            return `${year}-${month}-${day}T${hours}:${minutes}`;
+        }
+
+        // Функция для конвертации локального времени в UTC для отправки на сервер
+        function localToUtc(localDateTimeString) {
+            if (!localDateTimeString) return '';
+            const localDate = new Date(localDateTimeString);
+            return localDate.toISOString();
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // Установка дат по умолчанию (последние 24 часа) в локальном времени
+            const now = new Date();
+            const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+
+            document.getElementById('fromDate').value = getLocalDateTimeString(yesterday);
+            document.getElementById('toDate').value = getLocalDateTimeString(now);
+
+            // Установка размера страницы по умолчанию
+            document.getElementById('pageSizeSelect').value = pageSize;
+
+            loadClients();
+            loadApplications();
+            loadScreenshots();
+        });
+
+        async function loadClients() {
+            try {
+                const response = await fetch('/api/clients');
+                if (!response.ok) throw new Error('Ошибка загрузки клиентов');
+
+                const clients = await response.json();
+
+                const select = document.getElementById('clientFilter');
+                select.innerHTML = '<option value="">Все клиенты</option>';
+
+                clients.forEach(client => {
+                    const option = document.createElement('option');
+                    option.value = client.clientId;
+                    option.textContent = `${client.computerName} (${client.userName})`;
+                    select.appendChild(option);
+                });
+
+            } catch (error) {
+                console.error('Ошибка загрузки клиентов:', error);
+                showNotification('Не удалось загрузить клиентов', 'error');
+            }
+        }
+
+        async function loadApplications() {
+            try {
+                const response = await fetch('/api/screenshots/applications');
+                if (!response.ok) throw new Error('Ошибка загрузки приложений');
+
+                applications = await response.json();
+
+                const select = document.getElementById('applicationFilter');
+                select.innerHTML = '<option value="">Все приложения</option>';
+
+                applications.forEach(app => {
+                    const option = document.createElement('option');
+                    option.value = app.name;
+                    option.textContent = `${app.name} (${app.count})`;
+                    select.appendChild(option);
+                });
+
+            } catch (error) {
+                console.error('Ошибка загрузки приложений:', error);
+                showNotification('Не удалось загрузить приложения', 'error');
+            }
+        }
+
+        async function loadScreenshots() {
+            showLoading(true);
+
+            try {
+                const clientId = document.getElementById('clientFilter').value;
+                const application = document.getElementById('applicationFilter').value;
+                const flagFilter = document.getElementById('flagFilter').value;
+                const fromDate = document.getElementById('fromDate').value;
+                const toDate = document.getElementById('toDate').value;
+
+                let url = `/api/screenshots/all?page=${currentPage - 1}&size=${pageSize}`;
+
+                // Если выбран конкретный клиент, используем специфичный endpoint
+                if (clientId) {
+                    url = `/api/screenshots/${clientId}?page=${currentPage - 1}&size=${pageSize}`;
+                }
+
+                // Добавляем параметры фильтрации
+                const params = new URLSearchParams();
+                params.set('page', (currentPage - 1).toString());
+                params.set('size', pageSize.toString());
+
+                if (application) {
+                    params.set('application', application);
+                }
+
+                if (fromDate) {
+                    params.set('fromDate', localToUtc(fromDate));
+                }
+
+                if (toDate) {
+                    params.set('toDate', localToUtc(toDate));
+                }
+
+                if (flagFilter === 'flagged') {
+                    params.set('isFlagged', 'true');
+                } else if (flagFilter === 'unflagged') {
+                    params.set('isFlagged', 'false');
+                }
+
+                // Формируем финальный URL
+                if (clientId) {
+                    url = `/api/screenshots/${clientId}?${params.toString()}`;
+                } else {
+                    url = `/api/screenshots/all?${params.toString()}`;
+                }
+
+                console.log('Loading screenshots from URL:', url);
+
+                const response = await fetch(url);
+                if (!response.ok) throw new Error(`HTTP ошибка! статус: ${response.status}`);
+
+                const data = await response.json();
+
+                // Обработка разных форматов ответа
+                if (Array.isArray(data)) {
+                    screenshots = data;
+
+                    // Применяем клиентскую фильтрацию для массива
+                    screenshots = applyClientSideFilters(screenshots, {
+                        application,
+                        flagFilter,
+                        fromDate: fromDate ? new Date(fromDate) : null,
+                        toDate: toDate ? new Date(toDate) : null
+                    });
+
+                    totalPages = Math.ceil(screenshots.length / pageSize);
+                    totalScreenshotsCount = screenshots.length;
+
+                    // Применяем пагинацию на клиенте
+                    const startIndex = (currentPage - 1) * pageSize;
+                    const endIndex = startIndex + pageSize;
+                    screenshots = screenshots.slice(startIndex, endIndex);
+
+                } else if (data.content && Array.isArray(data.content)) {
+                    screenshots = data.content;
+                    totalPages = data.totalPages || 1;
+                    totalScreenshotsCount = data.totalElements || screenshots.length;
+                } else {
+                    screenshots = [];
+                    totalPages = 1;
+                    totalScreenshotsCount = 0;
+                }
+
+                updateStats();
+                displayScreenshots();
+
+            } catch (error) {
+                console.error('Ошибка загрузки скриншотов:', error);
+                showNotification('Не удалось загрузить скриншоты: ' + error.message, 'error');
+                screenshots = [];
+                totalScreenshotsCount = 0;
+                displayScreenshots();
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // Функция клиентской фильтрации (fallback для серверов без поддержки фильтров)
+        function applyClientSideFilters(data, filters) {
+            let filtered = [...data];
+
+            // Фильтр по приложению
+            if (filters.application) {
+                filtered = filtered.filter(s =>
+                    (s.activeApplicationName && s.activeApplicationName.toLowerCase().includes(filters.application.toLowerCase())) ||
+                    (s.processName && s.processName.toLowerCase().includes(filters.application.toLowerCase()))
+                );
+            }
+
+            // Фильтр по отметкам
+            if (filters.flagFilter === 'flagged') {
+                filtered = filtered.filter(s => s.isFlagged === true);
+            } else if (filters.flagFilter === 'unflagged') {
+                filtered = filtered.filter(s => s.isFlagged === false);
+            }
+
+            // Фильтр по дате
+            if (filters.fromDate) {
+                filtered = filtered.filter(s => new Date(s.timestamp) >= filters.fromDate);
+            }
+
+            if (filters.toDate) {
+                filtered = filtered.filter(s => new Date(s.timestamp) <= filters.toDate);
+            }
+
+            return filtered;
+        }
+
+        function updateStats() {
+            document.getElementById('totalScreenshots').textContent = totalScreenshotsCount.toLocaleString();
+
+            const uniqueClients = new Set(screenshots.map(s => `${s.computerName}_${s.userName}`));
+            document.getElementById('activeClients').textContent = uniqueClients.size;
+
+            const flaggedScreenshots = screenshots.filter(s => s.isFlagged);
+            document.getElementById('flaggedCount').textContent = flaggedScreenshots.length;
+
+            if (screenshots.length > 0) {
+                const latest = screenshots.reduce((latest, current) =>
+                    new Date(current.timestamp) > new Date(latest.timestamp) ? current : latest
+                );
+                document.getElementById('latestScreenshot').textContent =
+                    new Date(latest.timestamp).toLocaleString();
+            } else {
+                document.getElementById('latestScreenshot').textContent = 'Нет данных';
+            }
+        }
+
+        function displayScreenshots() {
+            const grid = document.getElementById('screenshotsGrid');
+            const emptyState = document.getElementById('emptyState');
+
+            if (screenshots.length === 0) {
+                grid.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            grid.classList.remove('hidden');
+            emptyState.classList.add('hidden');
+
+            // Обновление классов сетки в зависимости от размера
+            const gridClasses = {
+                2: 'grid-cols-1 md:grid-cols-2',
+                3: 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3',
+                4: 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
+            };
+
+            grid.className = `grid ${gridClasses[gridSize]} gap-6`;
+            grid.innerHTML = '';
+
+            screenshots.forEach(screenshot => {
+                const card = document.createElement('div');
+                card.className = 'card bg-base-200 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer';
+
+                const isSelected = selectedScreenshots.has(screenshot.id);
+                if (isSelected) {
+                    card.classList.add('ring-2', 'ring-primary');
+                }
+
+                if (screenshot.isFlagged) {
+                    card.classList.add('ring-2', 'ring-warning');
+                }
+
+                card.innerHTML = `
+                    <div class="card-body p-4">
+                        <div class="flex justify-between items-start mb-2">
+                            <div class="flex items-center gap-2">
+                                <input type="checkbox" class="checkbox checkbox-sm checkbox-primary"
+                                       ${isSelected ? 'checked' : ''}
+                                       onchange="toggleScreenshotSelection(${screenshot.id})"
+                                       onclick="event.stopPropagation()">
+                                <h3 class="font-semibold text-sm">${screenshot.computerName}</h3>
+                                ${screenshot.isFlagged ? '<i class="fas fa-flag text-warning" title="Отмечено"></i>' : ''}
+                            </div>
+                            <div class="badge badge-sm badge-outline">${screenshot.userName}</div>
+                        </div>
+
+                        <div class="aspect-video bg-gray-300 rounded-lg mb-3 flex items-center justify-center overflow-hidden">
+                            <img src="/api/screenshots/${screenshot.id}/image"
+                                 alt="Скриншот"
+                                 class="w-full h-full object-cover"
+                                 onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                            <div class="flex flex-col items-center text-gray-500" style="display: none;">
+                                <i class="fas fa-image text-2xl mb-2"></i>
+                                <span class="text-xs">Нет превью</span>
+                            </div>
+                        </div>
+
+                        ${showApplicationNames && screenshot.activeApplicationName ? `
+                        <div class="text-xs text-primary mb-2 font-semibold">
+                            <i class="fas fa-window-maximize mr-1"></i>
+                            ${screenshot.activeApplicationName}
+                        </div>
+                        ` : ''}
+
+                        ${showTimestamps ? `
+                        <div class="text-xs text-gray-600 mb-2">
+                            <i class="fas fa-clock mr-1"></i>
+                            ${new Date(screenshot.timestamp).toLocaleString()}
+                        </div>
+                        ` : ''}
+
+                        <div class="flex justify-between items-center text-xs text-gray-500">
+                            <span>${screenshot.width}x${screenshot.height}</span>
+                            <span>ID: ${screenshot.id}</span>
+                        </div>
+                    </div>
+                `;
+
+                card.addEventListener('click', () => showScreenshotDetails(screenshot));
+                grid.appendChild(card);
+            });
+
+            updatePagination();
+        }
+
+        function showScreenshotDetails(screenshot) {
+            currentScreenshot = screenshot;
+
+            // Установка изображения
+            const img = document.getElementById('modalScreenshotImage');
+            img.src = `/api/screenshots/${screenshot.id}/image`;
+
+            // Установка деталей
+            const details = document.getElementById('screenshotDetails');
+            details.innerHTML = `
+                <div class="flex justify-between">
+                    <span class="font-semibold">Компьютер:</span>
+                    <span>${screenshot.computerName}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="font-semibold">Пользователь:</span>
+                    <span>${screenshot.userName}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="font-semibold">Приложение:</span>
+                    <span>${screenshot.activeApplicationName || 'Неизвестно'}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="font-semibold">Окно:</span>
+                    <span class="truncate max-w-xs" title="${screenshot.activeWindowTitle}">${screenshot.activeWindowTitle || 'Н/Д'}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="font-semibold">Процесс:</span>
+                    <span>${screenshot.processName || 'Неизвестно'}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="font-semibold">Время:</span>
+                    <span>${new Date(screenshot.timestamp).toLocaleString()}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="font-semibold">Разрешение:</span>
+                    <span>${screenshot.width}x${screenshot.height}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="font-semibold">ID:</span>
+                    <span>${screenshot.id}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="font-semibold">Статус:</span>
+                    <span class="badge ${screenshot.isFlagged ? 'badge-warning' : 'badge-success'} badge-sm">
+                        ${screenshot.isFlagged ? 'Отмечен' : 'Обычный'}
+                    </span>
+                </div>
+            `;
+
+            // Обновление кнопки отметки
+            const flagButton = document.getElementById('flagButton');
+            const flagButtonText = document.getElementById('flagButtonText');
+
+            if (screenshot.isFlagged) {
+                flagButton.className = 'btn btn-sm btn-success w-full';
+                flagButtonText.textContent = 'Убрать отметку';
+            } else {
+                flagButton.className = 'btn btn-sm btn-warning w-full';
+                flagButtonText.textContent = 'Отметить для проверки';
+            }
+
+            document.getElementById('screenshotModal').showModal();
+        }
+
+        function showLoading(show) {
+            const spinner = document.getElementById('loadingSpinner');
+            const grid = document.getElementById('screenshotsGrid');
+
+            if (show) {
+                spinner.classList.remove('hidden');
+                grid.classList.add('hidden');
+            } else {
+                spinner.classList.add('hidden');
+                grid.classList.remove('hidden');
+            }
+        }
+
+        function toggleScreenshotSelection(screenshotId) {
+            if (selectedScreenshots.has(screenshotId)) {
+                selectedScreenshots.delete(screenshotId);
+            } else {
+                selectedScreenshots.add(screenshotId);
+            }
+            displayScreenshots();
+        }
+
+        function toggleSelectAll() {
+            const selectAll = document.getElementById('selectAll').checked;
+
+            if (selectAll) {
+                screenshots.forEach(s => selectedScreenshots.add(s.id));
+            } else {
+                selectedScreenshots.clear();
+            }
+
+            displayScreenshots();
+        }
+
+        function setGridSize(size) {
+            gridSize = size;
+            displayScreenshots();
+        }
+
+        function toggleTimestamps() {
+            showTimestamps = !showTimestamps;
+            displayScreenshots();
+        }
+
+        function toggleApplicationNames() {
+            showApplicationNames = !showApplicationNames;
+            displayScreenshots();
+        }
+
+        function changePageSize() {
+            const newPageSize = parseInt(document.getElementById('pageSizeSelect').value);
+            pageSize = newPageSize;
+            currentPage = 1; // Сброс на первую страницу
+            selectedScreenshots.clear(); // Очистка выбора
+            loadScreenshots();
+        }
+
+        function applyFilters() {
+            currentPage = 1;
+            selectedScreenshots.clear();
+            loadScreenshots();
+        }
+
+        function clearFilters() {
+            document.getElementById('clientFilter').value = '';
+            document.getElementById('applicationFilter').value = '';
+            document.getElementById('flagFilter').value = '';
+
+            // Устанавливаем значения по умолчанию в локальном времени
+            const now = new Date();
+            const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+            document.getElementById('fromDate').value = getLocalDateTimeString(yesterday);
+            document.getElementById('toDate').value = getLocalDateTimeString(now);
+
+            applyFilters();
+        }
+
+        function refreshScreenshots() {
+            selectedScreenshots.clear();
+            loadApplications();
+            loadScreenshots();
+        }
+
+        function downloadScreenshots() {
+            if (selectedScreenshots.size === 0) {
+                showNotification('Пожалуйста, выберите скриншоты для скачивания', 'warning');
+                return;
+            }
+
+            const selectedIds = Array.from(selectedScreenshots);
+            showNotification(`Подготовка к скачиванию ${selectedIds.length} скриншотов...`, 'info');
+
+            // Создание отдельных ссылок для скачивания каждого скриншота
+            selectedIds.forEach((id, index) => {
+                setTimeout(() => {
+                    const link = document.createElement('a');
+                    link.href = `/api/screenshots/${id}/image`;
+                    link.download = `screenshot-${id}.jpg`;
+                    link.click();
+                }, index * 100); // Небольшая задержка между скачиваниями
+            });
+        }
+
+        function downloadSingle() {
+            if (!currentScreenshot) return;
+
+            const link = document.createElement('a');
+            link.href = `/api/screenshots/${currentScreenshot.id}/image`;
+            link.download = `screenshot-${currentScreenshot.computerName}-${currentScreenshot.userName}-${currentScreenshot.id}.jpg`;
+            link.click();
+        }
+
+        function viewFullscreen() {
+            if (!currentScreenshot) return;
+
+            const img = document.getElementById('modalScreenshotImage');
+            if (img.requestFullscreen) {
+                img.requestFullscreen();
+            } else if (img.webkitRequestFullscreen) {
+                img.webkitRequestFullscreen();
+            } else if (img.msRequestFullscreen) {
+                img.msRequestFullscreen();
+            }
+        }
+
+        async function toggleFlag() {
+            if (!currentScreenshot) return;
+
+            try {
+                const response = await fetch(`/api/screenshots/${currentScreenshot.id}/flag`, {
+                    method: 'POST'
+                });
+
+                if (!response.ok) throw new Error('Не удалось переключить отметку');
+
+                const result = await response.json();
+
+                // Обновление текущего скриншота
+                currentScreenshot.isFlagged = result.flagged;
+
+                // Обновление интерфейса
+                const flagButton = document.getElementById('flagButton');
+                const flagButtonText = document.getElementById('flagButtonText');
+
+                if (result.flagged) {
+                    flagButton.className = 'btn btn-sm btn-success w-full';
+                    flagButtonText.textContent = 'Убрать отметку';
+                    showNotification('Скриншот отмечен для проверки', 'success');
+                } else {
+                    flagButton.className = 'btn btn-sm btn-warning w-full';
+                    flagButtonText.textContent = 'Отметить для проверки';
+                    showNotification('Отметка убрана со скриншота', 'success');
+                }
+
+                // Обновление деталей скриншота
+                showScreenshotDetails(currentScreenshot);
+
+                // Обновление сетки для показа индикатора отметки
+                loadScreenshots();
+
+            } catch (error) {
+                console.error('Ошибка переключения отметки:', error);
+                showNotification('Ошибка переключения отметки: ' + error.message, 'error');
+            }
+        }
+
+        async function deleteScreenshot() {
+            if (!currentScreenshot) return;
+
+            if (confirm('Вы уверены, что хотите удалить этот скриншот? Это действие нельзя отменить.')) {
+                try {
+                    const response = await fetch(`/api/screenshots/${currentScreenshot.id}`, {
+                        method: 'DELETE'
+                    });
+
+                    if (!response.ok) throw new Error('Не удалось удалить скриншот');
+
+                    showNotification('Скриншот успешно удален', 'success');
+                    document.getElementById('screenshotModal').close();
+                    loadScreenshots();
+
+                } catch (error) {
+                    console.error('Ошибка удаления скриншота:', error);
+                    showNotification('Ошибка удаления скриншота: ' + error.message, 'error');
+                }
+            }
+        }
+
+        function updatePagination() {
+            document.getElementById('currentPageBtn').textContent = currentPage;
+            document.getElementById('currentPageSpan').textContent = currentPage;
+            document.getElementById('totalPagesSpan').textContent = totalPages;
+
+            document.getElementById('prevBtn').disabled = currentPage <= 1;
+            document.getElementById('nextBtn').disabled = currentPage >= totalPages;
+        }
+
+        function previousPage() {
+            if (currentPage > 1) {
+                currentPage--;
+                loadScreenshots();
+            }
+        }
+
+        function nextPage() {
+            if (currentPage < totalPages) {
+                currentPage++;
+                loadScreenshots();
+            }
+        }
+
+        // Функция уведомлений (замените на вашу систему уведомлений)
+        function showNotification(message, type = 'info') {
+            // Простое консольное уведомление - замените на вашу систему уведомлений
+            console.log(`${type.toUpperCase()}: ${message}`);
+        }
+    </script>
+}

@@ -1,0 +1,384 @@
+﻿// Utils/ReportUtils.cs
+using System.Text;
+using System.Text.Json;
+using EmployeeMonitoringServer.Models;
+
+namespace EmployeeMonitoringServer.Utils;
+
+public static class ReportUtils
+{
+	/// <summary>
+	/// Генерация CSV отчета по активности
+	/// </summary>
+	public static string GenerateActivityCsvReport(List<Activity> activities, string title = "Activity Report")
+	{
+		var csv = new StringBuilder();
+
+		// Заголовок отчета
+		csv.AppendLine($"# {title}");
+		csv.AppendLine($"# Generated: {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+		csv.AppendLine($"# Total Records: {activities.Count}");
+		csv.AppendLine();
+
+		// Заголовки столбцов
+		var headers = new[]
+		{
+			"Timestamp", "Computer Name", "User Name", "Activity Type",
+			"Process Name", "Window Title", "Application Name",
+			"Process ID", "Memory Usage (MB)", "CPU Usage (%)", "Additional Data"
+		};
+
+		csv.AppendLine(string.Join(",", headers.Select(EscapeCsvField)));
+
+		// Данные
+		foreach (var activity in activities)
+		{
+			var row = new[]
+			{
+				activity.Timestamp.ToString("yyyy-MM-dd HH:mm:ss"),
+				activity.ComputerName,
+				activity.UserName,
+				activity.ActivityType,
+				activity.ProcessName,
+				activity.WindowTitle,
+				activity.ApplicationName,
+				activity.ProcessId.ToString(),
+				(activity.MemoryUsage / (1024.0 * 1024.0)).ToString("F2"),
+				activity.CpuUsage.ToString("F2"),
+				activity.AdditionalData
+			};
+
+			csv.AppendLine(string.Join(",", row.Select(EscapeCsvField)));
+		}
+
+		return csv.ToString();
+	}
+
+	/// <summary>
+	/// Генерация CSV отчета по клиентам
+	/// </summary>
+	public static string GenerateClientsCsvReport(List<SystemInfo> clients, string title = "Clients Report")
+	{
+		var csv = new StringBuilder();
+
+		// Заголовок отчета
+		csv.AppendLine($"# {title}");
+		csv.AppendLine($"# Generated: {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+		csv.AppendLine($"# Total Records: {clients.Count}");
+		csv.AppendLine();
+
+		// Заголовки столбцов
+		var headers = new[]
+		{
+			"Computer Name", "User Name", "Domain", "Operating System",
+			"Client Version", "First Seen", "Last Seen", "Status", "Client ID"
+		};
+
+		csv.AppendLine(string.Join(",", headers.Select(EscapeCsvField)));
+
+		// Данные
+		foreach (var client in clients)
+		{
+			var row = new[]
+			{
+				client.ComputerName,
+				client.UserName,
+				client.Domain,
+				client.OperatingSystem,
+				client.ClientVersion,
+				client.FirstSeen.ToString("yyyy-MM-dd HH:mm:ss"),
+				client.LastSeen.ToString("yyyy-MM-dd HH:mm:ss"),
+				client.IsOnline ? "Online" : "Offline",
+				client.ClientId
+			};
+
+			csv.AppendLine(string.Join(",", row.Select(EscapeCsvField)));
+		}
+
+		return csv.ToString();
+	}
+
+	/// <summary>
+	/// Генерация JSON отчета
+	/// </summary>
+	public static string GenerateJsonReport<T>(List<T> data, string title, Dictionary<string, object>? metadata = null)
+	{
+		var report = new
+		{
+			Title = title,
+			GeneratedAt = DateTime.Now,
+			TotalRecords = data.Count,
+			Metadata = metadata ?? new Dictionary<string, object>(),
+			Data = data
+		};
+
+		var options = new JsonSerializerOptions
+		{
+			WriteIndented = true,
+			PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+		};
+
+		return JsonSerializer.Serialize(report, options);
+	}
+
+	/// <summary>
+	/// Генерация HTML отчета
+	/// </summary>
+	public static string GenerateHtmlReport(string title, string content, Dictionary<string, object>? stats = null)
+	{
+		var html = new StringBuilder();
+
+		html.AppendLine("<!DOCTYPE html>");
+		html.AppendLine("<html lang='en'>");
+		html.AppendLine("<head>");
+		html.AppendLine("    <meta charset='UTF-8'>");
+		html.AppendLine("    <meta name='viewport' content='width=device-width, initial-scale=1.0'>");
+		html.AppendLine($"    <title>{title}</title>");
+		html.AppendLine("    <style>");
+		html.AppendLine(GetReportCss());
+		html.AppendLine("    </style>");
+		html.AppendLine("</head>");
+		html.AppendLine("<body>");
+
+		// Заголовок
+		html.AppendLine("    <div class='header'>");
+		html.AppendLine($"        <h1>{title}</h1>");
+		html.AppendLine($"        <p>Generated: {DateTime.Now:yyyy-MM-dd HH:mm:ss}</p>");
+		html.AppendLine("    </div>");
+
+		// Статистика
+		if (stats != null && stats.Any())
+		{
+			html.AppendLine("    <div class='stats'>");
+			html.AppendLine("        <h2>Statistics</h2>");
+			html.AppendLine("        <div class='stats-grid'>");
+
+			foreach (var stat in stats)
+			{
+				html.AppendLine($"            <div class='stat-item'>");
+				html.AppendLine($"                <span class='stat-label'>{stat.Key}:</span>");
+				html.AppendLine($"                <span class='stat-value'>{stat.Value}</span>");
+				html.AppendLine($"            </div>");
+			}
+
+			html.AppendLine("        </div>");
+			html.AppendLine("    </div>");
+		}
+
+		// Основной контент
+		html.AppendLine("    <div class='content'>");
+		html.AppendLine(content);
+		html.AppendLine("    </div>");
+
+		// Футер
+		html.AppendLine("    <div class='footer'>");
+		html.AppendLine("        <p>Generated by Employee Monitoring System</p>");
+		html.AppendLine("    </div>");
+
+		html.AppendLine("</body>");
+		html.AppendLine("</html>");
+
+		return html.ToString();
+	}
+
+	/// <summary>
+	/// Генерация статистики использования
+	/// </summary>
+	public static Dictionary<string, object> GenerateUsageStats(List<Activity> activities)
+	{
+		if (!activities.Any())
+			return new Dictionary<string, object>();
+
+		var stats = new Dictionary<string, object>();
+
+		// Общая статистика
+		stats["Total Activities"] = activities.Count;
+		stats["Date Range"] = $"{activities.Min(a => a.Timestamp):yyyy-MM-dd} - {activities.Max(a => a.Timestamp):yyyy-MM-dd}";
+
+		// Уникальные клиенты
+		var uniqueClients = activities.Select(a => $"{a.ComputerName}_{a.UserName}").Distinct().Count();
+		stats["Unique Clients"] = uniqueClients;
+
+		// Топ процессы
+		var topProcesses = activities
+			.GroupBy(a => a.ProcessName)
+			.OrderByDescending(g => g.Count())
+			.Take(5)
+			.ToDictionary(g => g.Key, g => g.Count());
+
+		stats["Top Processes"] = topProcesses;
+
+		// Активность по дням недели
+		var weekdayActivity = activities
+			.GroupBy(a => a.Timestamp.DayOfWeek)
+			.ToDictionary(g => g.Key.ToString(), g => g.Count());
+
+		stats["Activity by Weekday"] = weekdayActivity;
+
+		// Активность по часам
+		var hourlyActivity = activities
+			.GroupBy(a => a.Timestamp.Hour)
+			.ToDictionary(g => $"{g.Key}:00", g => g.Count());
+
+		stats["Activity by Hour"] = hourlyActivity;
+
+		// Среднее использование памяти
+		var avgMemory = activities.Where(a => a.MemoryUsage > 0).Average(a => a.MemoryUsage / ( 1024.0 * 1024.0 ));
+		stats["Average Memory Usage (MB)"] = Math.Round(avgMemory, 2);
+
+		// Среднее использование CPU
+		var avgCpu = activities.Where(a => a.CpuUsage > 0).Average(a => a.CpuUsage);
+		stats["Average CPU Usage (%)"] = Math.Round(avgCpu, 2);
+
+		return stats;
+	}
+
+	/// <summary>
+	/// Экранирование поля для CSV
+	/// </summary>
+	private static string EscapeCsvField(string field)
+	{
+		if (string.IsNullOrEmpty(field))
+			return "\"\"";
+
+		// Если поле содержит запятую, кавычку или перенос строки, оборачиваем в кавычки
+		if (field.Contains(',') || field.Contains('"') || field.Contains('\n') || field.Contains('\r'))
+		{
+			// Экранируем кавычки удвоением
+			field = field.Replace("\"", "\"\"");
+			return $"\"{field}\"";
+		}
+
+		return field;
+	}
+
+	/// <summary>
+	/// CSS стили для HTML отчетов
+	/// </summary>
+	private static string GetReportCss()
+	{
+		return @"
+            body {
+                font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+                margin: 0;
+                padding: 20px;
+                background-color: #f5f5f5;
+                color: #333;
+            }
+            
+            .header {
+                background: white;
+                padding: 20px;
+                border-radius: 8px;
+                box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+                margin-bottom: 20px;
+                text-align: center;
+            }
+            
+            .header h1 {
+                margin: 0;
+                color: #2563eb;
+            }
+            
+            .header p {
+                margin: 10px 0 0 0;
+                color: #666;
+            }
+            
+            .stats {
+                background: white;
+                padding: 20px;
+                border-radius: 8px;
+                box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+                margin-bottom: 20px;
+            }
+            
+            .stats h2 {
+                margin-top: 0;
+                color: #1f2937;
+            }
+            
+            .stats-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+                gap: 15px;
+                margin-top: 15px;
+            }
+            
+            .stat-item {
+                display: flex;
+                justify-content: space-between;
+                padding: 10px;
+                background: #f8fafc;
+                border-radius: 4px;
+                border-left: 4px solid #2563eb;
+            }
+            
+            .stat-label {
+                font-weight: 500;
+                color: #374151;
+            }
+            
+            .stat-value {
+                font-weight: bold;
+                color: #2563eb;
+            }
+            
+            .content {
+                background: white;
+                padding: 20px;
+                border-radius: 8px;
+                box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+                margin-bottom: 20px;
+            }
+            
+            .footer {
+                text-align: center;
+                color: #666;
+                font-size: 14px;
+            }
+            
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                margin-top: 15px;
+            }
+            
+            th, td {
+                padding: 12px;
+                text-align: left;
+                border-bottom: 1px solid #e5e7eb;
+            }
+            
+            th {
+                background-color: #f9fafb;
+                font-weight: 600;
+                color: #374151;
+            }
+            
+            tr:hover {
+                background-color: #f9fafb;
+            }
+            
+            .status-online {
+                color: #059669;
+                font-weight: bold;
+            }
+            
+            .status-offline {
+                color: #dc2626;
+                font-weight: bold;
+            }
+        ";
+	}
+
+	/// <summary>
+	/// Создание архива с отчетами
+	/// </summary>
+	public static byte[] CreateReportArchive(Dictionary<string, string> reports)
+	{
+		// В реальной реализации здесь был бы код для создания ZIP архива
+		// Для простоты возвращаем пустой массив
+		return new byte[0];
+	}
+}

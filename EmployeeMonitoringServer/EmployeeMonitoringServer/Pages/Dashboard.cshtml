@@ -1,0 +1,792 @@
+﻿@page
+@model EmployeeMonitoringServer.Pages.DashboardModel
+@{
+    ViewData["Title"] = "Панель управления";
+}
+
+<div class="space-y-8">
+
+    <div class="hero min-h-[200px] gradient-bg rounded-3xl text-white">
+        <div class="hero-content text-center">
+            <div class="max-w-md">
+                <h1 class="mb-5 text-5xl font-bold">
+                    <i class="fas fa-tachometer-alt mr-3"></i>
+                    Панель управления
+                </h1>
+                <p class="mb-5">Полный обзор вашей системы мониторинга сотрудников</p>
+                <div class="flex justify-center gap-4">
+                    <div class="badge badge-lg bg-white/20 text-white border-white/30">
+                        <i class="fas fa-circle mr-2 animate-pulse"></i>
+                        Система в сети
+                    </div>
+                    <div class="badge badge-lg bg-white/20 text-white border-white/30" id="currentTime">
+                        <i class="fas fa-clock mr-2"></i>
+                        Загрузка...
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div class="card bg-gradient-to-br from-blue-500 to-blue-700 text-white card-hover">
+            <div class="card-body">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="card-title text-3xl" id="totalClients">0</h2>
+                        <p class="opacity-80">Всего клиентов</p>
+                        <div class="text-sm opacity-70" id="clientsChange">Загрузка...</div>
+                    </div>
+                    <i class="fas fa-users text-4xl opacity-50"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="card bg-gradient-to-br from-green-500 to-green-700 text-white card-hover">
+            <div class="card-body">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="card-title text-3xl" id="onlineClients">0</h2>
+                        <p class="opacity-80">Сейчас в сети</p>
+                        <div class="text-sm opacity-70" id="onlineChange">Загрузка...</div>
+                    </div>
+                    <i class="fas fa-circle text-4xl opacity-50 animate-pulse"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="card bg-gradient-to-br from-purple-500 to-purple-700 text-white card-hover">
+            <div class="card-body">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="card-title text-2xl" id="totalScreenshots">0</h2>
+                        <p class="opacity-80">Скриншотов сегодня</p>
+                        <div class="text-sm opacity-70" id="screenshotsChange">Загрузка...</div>
+                    </div>
+                    <i class="fas fa-camera text-4xl opacity-50"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="card bg-gradient-to-br from-orange-500 to-orange-700 text-white card-hover">
+            <div class="card-body">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="card-title text-2xl" id="totalActivities">0</h2>
+                        <p class="opacity-80">Активности сегодня</p>
+                        <div class="text-sm opacity-70" id="activitiesChange">Загрузка...</div>
+                    </div>
+                    <i class="fas fa-chart-line text-4xl opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+        <div class="lg:col-span-2 space-y-8">
+
+            <div class="card bg-base-100 shadow-xl">
+                <div class="card-body">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="card-title">
+                            <i class="fas fa-chart-line text-primary mr-2"></i>
+                            Почасовая активность сегодня
+                        </h2>
+                        <div class="flex gap-2">
+                            <div class="badge badge-success gap-2">
+                                <i class="fas fa-circle animate-pulse"></i>
+                                Данные в реальном времени
+                            </div>
+                            <button class="btn btn-xs btn-outline" onclick="refreshChart()">
+                                <i class="fas fa-sync-alt"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="w-full h-64">
+                        <canvas id="activityChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+
+            <div class="card bg-base-100 shadow-xl">
+                <div class="card-body">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="card-title">
+                            <i class="fas fa-camera text-primary mr-2"></i>
+                            Недавние скриншоты
+                        </h2>
+                        <a href="/Screenshots" class="btn btn-sm btn-outline">
+                            <i class="fas fa-eye mr-2"></i>
+                            Показать все
+                        </a>
+                    </div>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4" id="recentScreenshots">
+                        <div class="flex justify-center items-center py-8">
+                            <div class="loading loading-spinner loading-lg"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+
+            <div class="card bg-base-100 shadow-xl">
+                <div class="card-body">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="card-title">
+                            <i class="fas fa-cog text-primary mr-2"></i>
+                            Топ процессов сегодня
+                        </h2>
+                        <a href="/Activities" class="btn btn-sm btn-outline">
+                            <i class="fas fa-chart-bar mr-2"></i>
+                            Подробности
+                        </a>
+                    </div>
+                    <div class="space-y-3" id="topProcesses">
+                        <div class="flex justify-center items-center py-8">
+                            <div class="loading loading-spinner loading-lg"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+        <div class="space-y-8">
+
+            <div class="card bg-base-100 shadow-xl">
+                <div class="card-body">
+                    <h2 class="card-title mb-4">
+                        <i class="fas fa-heartbeat text-primary mr-2"></i>
+                        Состояние системы
+                    </h2>
+                    <div class="space-y-4">
+                        <div class="flex justify-between items-center">
+                            <span>Статус сервера</span>
+                            <div class="badge badge-success gap-2">
+                                <i class="fas fa-check-circle"></i>
+                                В сети
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span>База данных</span>
+                            <div class="badge badge-success gap-2">
+                                <i class="fas fa-database"></i>
+                                Подключена
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span>API эндпоинты</span>
+                            <div class="badge badge-success gap-2">
+                                <i class="fas fa-plug"></i>
+                                Активны
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span>Мониторинг</span>
+                            <div class="badge badge-success gap-2">
+                                <i class="fas fa-eye"></i>
+                                Работает
+                            </div>
+                        </div>
+                    </div>
+                    <div class="divider"></div>
+                    <div class="space-y-2 text-sm">
+                        <div class="flex justify-between">
+                            <span>Размер БД:</span>
+                            <span id="dbSize">Загрузка...</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>Время работы:</span>
+                            <span id="uptime">Загрузка...</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>Последнее обновление:</span>
+                            <span id="lastUpdate">Только что</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+
+            <div class="card bg-base-100 shadow-xl">
+                <div class="card-body">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="card-title">
+                            <i class="fas fa-users text-primary mr-2"></i>
+                            Активные клиенты
+                        </h2>
+                        <a href="/Clients" class="btn btn-sm btn-outline">
+                            <i class="fas fa-list mr-2"></i>
+                            Показать все
+                        </a>
+                    </div>
+                    <div class="space-y-3" id="activeClientsList">
+                        <div class="flex justify-center items-center py-8">
+                            <div class="loading loading-spinner loading-lg"></div>
+                        </div>
+                    </div>
+                    <div class="divider"></div>
+                    <div class="text-center">
+                        <button class="btn btn-sm btn-primary" onclick="refreshClients()">
+                            <i class="fas fa-sync-alt mr-2"></i>
+                            Обновить
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+
+            <div class="card bg-base-100 shadow-xl">
+                <div class="card-body">
+                    <h2 class="card-title mb-4">
+                        <i class="fas fa-bolt text-primary mr-2"></i>
+                        Быстрые действия
+                    </h2>
+                    <div class="space-y-2">
+                        <button class="btn btn-sm btn-primary w-full" onclick="generateReport()">
+                            <i class="fas fa-file-alt mr-2"></i>
+                            Создать отчет
+                        </button>
+                        <button class="btn btn-sm btn-secondary w-full" onclick="window.location.href='/Configuration'">
+                            <i class="fas fa-cog mr-2"></i>
+                            Добавить конфигурацию
+                        </button>
+                        <button class="btn btn-sm btn-accent w-full" onclick="exportData()">
+                            <i class="fas fa-download mr-2"></i>
+                            Экспортировать данные
+                        </button>
+                        <button class="btn btn-sm btn-outline w-full" onclick="showSystemHealth()">
+                            <i class="fas fa-heartbeat mr-2"></i>
+                            Здоровье системы
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <a href="/Clients" class="card bg-base-100 shadow-xl card-hover cursor-pointer">
+            <div class="card-body text-center">
+                <i class="fas fa-users text-4xl text-primary mb-4"></i>
+                <h2 class="card-title justify-center">Управление клиентами</h2>
+                <p>Просмотр и управление всеми подключенными сотрудниками</p>
+                <div class="badge badge-outline mt-2">
+                    <span id="navTotalClients">0</span> клиентов
+                </div>
+            </div>
+        </a>
+
+        <a href="/Screenshots" class="card bg-base-100 shadow-xl card-hover cursor-pointer">
+            <div class="card-body text-center">
+                <i class="fas fa-camera text-4xl text-secondary mb-4"></i>
+                <h2 class="card-title justify-center">Скриншоты</h2>
+                <p>Просмотр и анализ скриншотов рабочего стола</p>
+                <div class="badge badge-outline mt-2">
+                    <span id="navTotalScreenshots">0</span> сегодня
+                </div>
+            </div>
+        </a>
+
+        <a href="/Activities" class="card bg-base-100 shadow-xl card-hover cursor-pointer">
+            <div class="card-body text-center">
+                <i class="fas fa-chart-line text-4xl text-accent mb-4"></i>
+                <h2 class="card-title justify-center">Анализ активности</h2>
+                <p>Подробный мониторинг активности и отчеты</p>
+                <div class="badge badge-outline mt-2">
+                    <span id="navTotalActivities">0</span> сегодня
+                </div>
+            </div>
+        </a>
+
+        <a href="/Configuration" class="card bg-base-100 shadow-xl card-hover cursor-pointer">
+            <div class="card-body text-center">
+                <i class="fas fa-cog text-4xl text-info mb-4"></i>
+                <h2 class="card-title justify-center">Конфигурация</h2>
+                <p>Управление настройками и параметрами клиентов</p>
+                <div class="badge badge-outline mt-2">
+                    <span id="navTotalConfigs">0</span> конфигураций
+                </div>
+            </div>
+        </a>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let activityChart;
+        let dashboardData = {
+            clients: [],
+            screenshots: [],
+            activities: [],
+            stats: {}
+        };
+
+        // Функция для получения времени в часовом поясе MSK+1
+        function getMSKPlusOneTime(date = new Date()) {
+            // Получаем UTC время
+            const utcTime = date.getTime() + (date.getTimezoneOffset() * 60000);
+            // MSK+1 = UTC+4
+            const mskPlusOneTime = new Date(utcTime + (4 * 60 * 60 * 1000));
+            return mskPlusOneTime;
+        }
+
+        // Функция для форматирования даты в ISO строку для MSK+1
+        function toMSKPlusOneISOString(date = new Date()) {
+            const mskDate = getMSKPlusOneTime(date);
+            const year = mskDate.getFullYear();
+            const month = String(mskDate.getMonth() + 1).padStart(2, '0');
+            const day = String(mskDate.getDate()).padStart(2, '0');
+            const hours = String(mskDate.getHours()).padStart(2, '0');
+            const minutes = String(mskDate.getMinutes()).padStart(2, '0');
+            const seconds = String(mskDate.getSeconds()).padStart(2, '0');
+            return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}`;
+        }
+
+        // Функция для получения начала дня в MSK+1
+        function getMSKPlusOneDateStart(date = new Date()) {
+            const mskDate = getMSKPlusOneTime(date);
+            mskDate.setHours(0, 0, 0, 0);
+            return mskDate;
+        }
+
+        // Функция для получения конца дня в MSK+1
+        function getMSKPlusOneDateEnd(date = new Date()) {
+            const mskDate = getMSKPlusOneTime(date);
+            mskDate.setHours(23, 59, 59, 999);
+            return mskDate;
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeChart();
+            loadDashboardData();
+            updateCurrentTime();
+
+            // Автообновление каждые 30 секунд
+            startAutoRefresh(loadDashboardData, 30000);
+
+            // Обновление времени каждую секунду
+            setInterval(updateCurrentTime, 1000);
+        });
+
+        function updateCurrentTime() {
+            const mskTime = getMSKPlusOneTime();
+            document.getElementById('currentTime').innerHTML = `
+                <i class="fas fa-clock mr-2"></i>
+                ${mskTime.toLocaleTimeString('ru-RU')} MSK+1
+            `;
+        }
+
+        async function loadDashboardData() {
+            try {
+                // Загрузка статистики панели управления
+                const statsResponse = await fetch('/api/dashboard-stats');
+                if (!statsResponse.ok) throw new Error('Не удалось загрузить статистику');
+                dashboardData.stats = await statsResponse.json();
+
+                // Загрузка клиентов
+                const clientsResponse = await fetch('/api/clients');
+                if (!clientsResponse.ok) throw new Error('Не удалось загрузить клиентов');
+                dashboardData.clients = await clientsResponse.json();
+
+                // Загрузка недавних скриншотов
+                const screenshotsResponse = await fetch('/api/screenshots/all?page=0&size=8');
+                if (!screenshotsResponse.ok) throw new Error('Не удалось загрузить скриншоты');
+                dashboardData.screenshots = await screenshotsResponse.json();
+
+                updateStatistics();
+                updateActiveClients();
+                updateRecentScreenshots();
+                await updateTopProcesses();
+                await updateChartData();
+                await updateSystemHealthDisplay();
+
+                // Обновление времени последнего обновления
+                const mskTime = getMSKPlusOneTime();
+                document.getElementById('lastUpdate').textContent = mskTime.toLocaleTimeString('ru-RU');
+
+            } catch (error) {
+                console.error('Ошибка загрузки данных панели управления:', error);
+                showNotification('Не удалось загрузить данные панели управления: ' + error.message, 'error');
+            }
+        }
+
+        function updateStatistics() {
+            const stats = dashboardData.stats;
+
+            document.getElementById('totalClients').textContent = stats.totalClients || 0;
+            document.getElementById('onlineClients').textContent = stats.onlineClients || 0;
+            document.getElementById('totalScreenshots').textContent = (stats.totalScreenshots || 0).toLocaleString();
+            document.getElementById('totalActivities').textContent = (stats.totalActivities || 0).toLocaleString();
+
+            // Обновление навигационных карточек
+            document.getElementById('navTotalClients').textContent = stats.totalClients || 0;
+            document.getElementById('navTotalScreenshots').textContent = stats.totalScreenshots || 0;
+            document.getElementById('navTotalActivities').textContent = stats.totalActivities || 0;
+
+            // Обновление индикаторов изменений
+            document.getElementById('clientsChange').textContent = `${stats.onlineClients || 0} в сети`;
+            document.getElementById('onlineChange').textContent = `${(stats.offlineClients || 0)} не в сети`;
+            document.getElementById('screenshotsChange').textContent = 'Сегодня';
+            document.getElementById('activitiesChange').textContent = 'Сегодня';
+        }
+
+        function updateActiveClients() {
+            const container = document.getElementById('activeClientsList');
+
+            if (!dashboardData.clients || dashboardData.clients.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-4 text-gray-500">
+                        <i class="fas fa-users text-2xl mb-2"></i>
+                        <div>Нет подключенных клиентов</div>
+                    </div>
+                `;
+                return;
+            }
+
+            const onlineClients = dashboardData.clients
+                .filter(c => c.isOnline)
+                .slice(0, 5);
+
+            if (onlineClients.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-4 text-gray-500">
+                        <i class="fas fa-users text-2xl mb-2"></i>
+                        <div>Нет клиентов в сети</div>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = onlineClients.map(client => {
+                const lastSeen = new Date(client.lastSeen);
+                const timeAgo = getTimeAgo(lastSeen);
+
+                return `
+                    <div class="flex items-center justify-between p-2 bg-base-200 rounded-lg">
+                        <div class="flex items-center gap-3">
+                            <div class="avatar placeholder">
+                                <div class="bg-primary text-primary-content rounded-full w-8">
+                                    <i class="fas fa-desktop text-sm"></i>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="font-semibold text-sm">${client.computerName}</div>
+                                <div class="text-xs opacity-70">${client.userName}</div>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <div class="badge badge-success badge-xs mb-1">В сети</div>
+                            <div class="text-xs opacity-70">${timeAgo}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            if (dashboardData.clients.length > onlineClients.length) {
+                container.innerHTML += `
+                    <div class="text-center text-sm opacity-70 mt-2">
+                        +${dashboardData.clients.length - onlineClients.length} еще клиентов
+                    </div>
+                `;
+            }
+        }
+
+        function updateRecentScreenshots() {
+            const container = document.getElementById('recentScreenshots');
+
+            if (!dashboardData.screenshots || dashboardData.screenshots.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-4 text-center py-4 text-gray-500">
+                        <i class="fas fa-camera text-2xl mb-2"></i>
+                        <div>Скриншоты недоступны</div>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = dashboardData.screenshots.map(screenshot => `
+                <div class="aspect-video bg-gray-300 rounded-lg overflow-hidden cursor-pointer hover:shadow-lg transition-all relative"
+                     onclick="viewScreenshot(${screenshot.id})">
+                    <img src="/api/screenshots/${screenshot.id}/image"
+                         alt="Скриншот"
+                         class="w-full h-full object-cover"
+                         onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                    <div class="w-full h-full flex flex-col items-center justify-center text-gray-500 bg-base-200" style="display: none;">
+                        <i class="fas fa-image text-lg mb-1"></i>
+                        <span class="text-xs">Нет превью</span>
+                    </div>
+                    <div class="absolute bottom-0 left-0 right-0 bg-black bg-opacity-50 text-white text-xs p-1">
+                        <div class="truncate">${screenshot.computerName}</div>
+                        ${screenshot.activeApplicationName ? `<div class="truncate opacity-80">${screenshot.activeApplicationName}</div>` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function updateTopProcesses() {
+            try {
+                const todayStart = getMSKPlusOneDateStart();
+                const todayEnd = getMSKPlusOneDateEnd();
+                
+                const fromStr = toMSKPlusOneISOString(todayStart);
+                const toStr = toMSKPlusOneISOString(todayEnd);
+                
+                const response = await fetch(`/api/analytics/process-usage?from=${fromStr}&to=${toStr}`);
+
+                if (!response.ok) throw new Error('Не удалось загрузить данные процессов');
+
+                const processes = await response.json();
+                const container = document.getElementById('topProcesses');
+
+                if (!processes || processes.length === 0) {
+                    container.innerHTML = `
+                        <div class="text-center py-4 text-gray-500">
+                            <i class="fas fa-cog text-2xl mb-2"></i>
+                            <div>Данные о процессах недоступны</div>
+                        </div>
+                    `;
+                    return;
+                }
+
+                container.innerHTML = processes.slice(0, 5).map(process => {
+                    const percentage = Math.min(100, (process.count / processes[0].count) * 100);
+                    return `
+                        <div class="flex items-center justify-between p-2 bg-base-200 rounded-lg">
+                            <div class="flex items-center gap-3">
+                                <i class="fas fa-cog text-primary"></i>
+                                <div>
+                                    <div class="font-semibold text-sm">${process.process}</div>
+                                    <div class="text-xs opacity-70">${process.count} активностей</div>
+                                    <div class="text-xs opacity-70">Средн: ${process.avgMemoryMB.toFixed(1)}МБ</div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <div class="w-16 bg-base-300 rounded-full h-2">
+                                    <div class="bg-primary h-2 rounded-full" style="width: ${percentage}%"></div>
+                                </div>
+                                <span class="text-sm font-mono">${Math.round(percentage)}%</span>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+            } catch (error) {
+                console.error('Ошибка загрузки данных процессов:', error);
+                document.getElementById('topProcesses').innerHTML = `
+                    <div class="text-center py-4 text-red-500">
+                        <i class="fas fa-exclamation-triangle text-2xl mb-2"></i>
+                        <div>Не удалось загрузить данные процессов</div>
+                    </div>
+                `;
+            }
+        }
+
+        function initializeChart() {
+            const ctx = document.getElementById('activityChart').getContext('2d');
+
+            activityChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: Array.from({length: 24}, (_, i) => `${i}:00`),
+                    datasets: [{
+                        label: 'Активности',
+                        data: Array.from({length: 24}, () => 0),
+                        borderColor: 'rgba(59, 130, 246, 1)',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        intersect: false,
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                title: function(context) {
+                                    return `${context[0].label} MSK+1`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            display: true,
+                            title: {
+                                display: true,
+                                text: 'Час дня (MSK+1)'
+                            }
+                        },
+                        y: {
+                            display: true,
+                            title: {
+                                display: true,
+                                text: 'Количество активностей'
+                            },
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        async function updateChartData() {
+            try {
+                const today = getMSKPlusOneTime();
+                const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+                const response = await fetch(`/api/analytics/hourly-activity?date=${todayStr}`);
+
+                if (!response.ok) throw new Error('Не удалось загрузить почасовые данные');
+
+                const hourlyData = await response.json();
+
+                activityChart.data.datasets[0].data = hourlyData.map(h => h.count);
+                activityChart.update();
+
+            } catch (error) {
+                console.error('Ошибка обновления графика:', error);
+            }
+        }
+
+        async function updateSystemHealthDisplay() {
+            try {
+                const response = await fetch('/api/system-health');
+                if (!response.ok) throw new Error('Не удалось загрузить состояние системы');
+
+                const health = await response.json();
+
+                document.getElementById('dbSize').textContent = `${health.databaseSizeMB} МБ`;
+
+                // Вычисляем время работы в часовом поясе MSK+1
+                const now = getMSKPlusOneTime();
+                const startOfDay = getMSKPlusOneDateStart();
+                const uptimeHours = Math.floor((now - startOfDay) / (1000 * 60 * 60));
+                document.getElementById('uptime').textContent = `${uptimeHours}ч`;
+            } catch (error) {
+                console.error('Ошибка загрузки отображения состояния системы:', error);
+                document.getElementById('dbSize').textContent = 'Загрузка...';
+                document.getElementById('uptime').textContent = 'Загрузка...';
+            }
+        }
+
+        async function refreshChart() {
+            await updateChartData();
+            showNotification('График обновлен', 'success');
+        }
+
+        function getTimeAgo(date) {
+            const now = getMSKPlusOneTime();
+            const mskDate = getMSKPlusOneTime(date);
+            const diff = now - mskDate;
+            const minutes = Math.floor(diff / 60000);
+            const hours = Math.floor(diff / 3600000);
+            const days = Math.floor(diff / 86400000);
+
+            if (minutes < 1) return 'Только что';
+            if (minutes < 60) return `${minutes} мин назад`;
+            if (hours < 24) return `${hours} ч назад`;
+            return `${days} дн назад`;
+        }
+
+        function viewScreenshot(screenshotId) {
+            window.location.href = `/Screenshots?id=${screenshotId}`;
+        }
+
+        function refreshClients() {
+            loadDashboardData();
+            showNotification('Данные обновлены', 'success');
+        }
+
+        function generateReport() {
+            showNotification('Создание подробного отчета...', 'info');
+
+            // Создаем и скачиваем CSV отчет
+            const csvContent = generateDashboardCSVReport();
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            const mskDate = getMSKPlusOneTime();
+            const dateStr = `${mskDate.getFullYear()}-${String(mskDate.getMonth() + 1).padStart(2, '0')}-${String(mskDate.getDate()).padStart(2, '0')}`;
+            a.download = `отчет-панели-управления-${dateStr}.csv`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+
+            showNotification('Отчет создан и загружен!', 'success');
+        }
+
+        function exportData() {
+            showNotification('Подготовка экспорта данных...', 'info');
+
+            const mskTime = getMSKPlusOneTime();
+
+            // Экспортируем JSON данные
+            const exportData = {
+                timestamp: toMSKPlusOneISOString(mskTime),
+                timezone: 'MSK+1',
+                stats: dashboardData.stats,
+                clients: dashboardData.clients.map(c => ({
+                    computerName: c.computerName,
+                    userName: c.userName,
+                    isOnline: c.isOnline,
+                    lastSeen: c.lastSeen,
+                    operatingSystem: c.operatingSystem
+                })),
+                screenshots: dashboardData.screenshots.length,
+                systemInfo: {
+                    totalClients: dashboardData.stats.totalClients,
+                    onlineClients: dashboardData.stats.onlineClients
+                }
+            };
+
+            const jsonString = JSON.stringify(exportData, null, 2);
+            const blob = new Blob([jsonString], { type: 'application/json' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            const dateStr = `${mskTime.getFullYear()}-${String(mskTime.getMonth() + 1).padStart(2, '0')}-${String(mskTime.getDate()).padStart(2, '0')}`;
+            a.download = `экспорт-данных-мониторинга-${dateStr}.json`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+
+            showNotification('Экспорт данных завершен!', 'success');
+        }
+
+        function generateDashboardCSVReport() {
+            const mskTime = getMSKPlusOneTime();
+            const headers = ['Имя компьютера', 'Имя пользователя', 'Статус', 'Последний раз виден', 'Операционная система'];
+            const rows = dashboardData.clients.map(client => [
+                client.computerName,
+                client.userName,
+                client.isOnline ? 'В сети' : 'Не в сети',
+                getMSKPlusOneTime(new Date(client.lastSeen)).toLocaleString('ru-RU'),
+                client.operatingSystem
+            ]);
+
+            const csvContent = [
+                `# Отчет панели управления - ${mskTime.toLocaleString('ru-RU')} MSK+1`,
+                `# Всего клиентов: ${dashboardData.stats.totalClients}`,
+                `# Клиентов в сети: ${dashboardData.stats.onlineClients}`,
+                `# Скриншотов сегодня: ${dashboardData.stats.totalScreenshots}`,
+                `# Активностей сегодня: ${dashboardData.stats.totalActivities}`,
+                '',
+                headers.join(','),
+                ...rows.map(row => row.join(','))
+            ].join('\n');
+
+            return '\ufeff' + csvContent; // BOM для корректного отображения кириллицы в Excel
+        }
+    </script>
+}

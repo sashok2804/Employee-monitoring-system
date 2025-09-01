@@ -1,0 +1,498 @@
+﻿<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - CRM Мониторинга Сотрудников</title>
+
+
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@4.4.24/dist/full.min.css" rel="stylesheet" />
+    <script src="https://cdn.tailwindcss.com"></script>
+
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+
+            .card-hover:hover {
+                transform: translateY(-5px);
+                box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            }
+
+        .navbar-glass {
+            backdrop-filter: blur(10px);
+            background: rgba(0, 0, 0, 0.8);
+        }
+
+        .sidebar {
+            min-height: calc(100vh - 64px);
+        }
+
+        .content-wrapper {
+            min-height: calc(100vh - 64px);
+        }
+
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+
+        .truncate {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Loading animations */
+        .pulse-slow {
+            animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+        }
+
+            ::-webkit-scrollbar-thumb:hover {
+                background: rgba(255, 255, 255, 0.3);
+            }
+
+        /* Status indicators */
+        .status-online::before {
+            content: '';
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: #10b981;
+            border-radius: 50%;
+            margin-right: 8px;
+            animation: pulse 2s infinite;
+        }
+
+        .status-offline::before {
+            content: '';
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: #ef4444;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+    </style>
+</head>
+<body class="bg-base-200">
+
+    <div class="navbar navbar-glass shadow-lg sticky top-0 z-50">
+        <div class="navbar-start">
+
+            <div class="dropdown lg:hidden">
+                <div tabindex="0" role="button" class="btn btn-ghost">
+                    <i class="fas fa-bars text-xl"></i>
+                </div>
+                <ul tabindex="0" class="menu menu-sm dropdown-content mt-3 z-[1] p-2 shadow bg-base-100 rounded-box w-52">
+                    <li>
+                        <a href="/Dashboard" class="@(ViewContext.RouteData.Values["page"]?.ToString() == "/Dashboard" ? "active" : "")">
+                            <i class="fas fa-tachometer-alt"></i> Панель управления
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/Clients" class="@(ViewContext.RouteData.Values["page"]?.ToString() == "/Clients" ? "active" : "")">
+                            <i class="fas fa-users"></i> Клиенты
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/Screenshots" class="@(ViewContext.RouteData.Values["page"]?.ToString() == "/Screenshots" ? "active" : "")">
+                            <i class="fas fa-camera"></i> Скриншоты
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/Activities" class="@(ViewContext.RouteData.Values["page"]?.ToString() == "/Activities" ? "active" : "")">
+                            <i class="fas fa-chart-line"></i> Активность
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/Configuration" class="@(ViewContext.RouteData.Values["page"]?.ToString() == "/Configuration" ? "active" : "")">
+                            <i class="fas fa-cog"></i> Настройки
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+
+            <a class="btn btn-ghost text-xl font-bold" href="/Dashboard">
+                <i class="fas fa-shield-alt text-primary"></i>
+                <span class="hidden sm:inline">CRM Мониторинга Сотрудников</span>
+                <span class="sm:hidden">CRM Мониторинга</span>
+            </a>
+        </div>
+
+
+        <div class="navbar-center hidden lg:flex">
+            <ul class="menu menu-horizontal px-1">
+                <li>
+                    <a href="/Dashboard" class="@(ViewContext.RouteData.Values["page"]?.ToString() == "/Dashboard" ? "active" : "")">
+                        <i class="fas fa-tachometer-alt mr-2"></i>Панель управления
+                    </a>
+                </li>
+                <li>
+                    <a href="/Clients" class="@(ViewContext.RouteData.Values["page"]?.ToString() == "/Clients" ? "active" : "")">
+                        <i class="fas fa-users mr-2"></i>Клиенты
+                    </a>
+                </li>
+                <li>
+                    <a href="/Screenshots" class="@(ViewContext.RouteData.Values["page"]?.ToString() == "/Screenshots" ? "active" : "")">
+                        <i class="fas fa-camera mr-2"></i>Скриншоты
+                    </a>
+                </li>
+                <li>
+                    <a href="/Activities" class="@(ViewContext.RouteData.Values["page"]?.ToString() == "/Activities" ? "active" : "")">
+                        <i class="fas fa-chart-line mr-2"></i>Активность
+                    </a>
+                </li>
+                <li>
+                    <a href="/Configuration" class="@(ViewContext.RouteData.Values["page"]?.ToString() == "/Configuration" ? "active" : "")">
+                        <i class="fas fa-cog mr-2"></i>Настройки
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+
+        <div class="navbar-end">
+            <div class="flex items-center gap-4">
+
+                <div class="hidden sm:flex items-center gap-2">
+                    <div class="badge badge-success gap-2">
+                        <i class="fas fa-circle animate-pulse"></i>
+                        Мониторинг в реальном времени
+                    </div>
+                </div>
+
+
+                <div class="dropdown dropdown-end">
+                    <div tabindex="0" role="button" class="btn btn-ghost btn-circle">
+                        <div class="indicator">
+                            <i class="fas fa-bell text-xl"></i>
+                            <span class="badge badge-xs badge-primary indicator-item" id="notificationCount">0</span>
+                        </div>
+                    </div>
+                    <div tabindex="0" class="mt-3 z-[1] card card-compact dropdown-content w-80 bg-base-100 shadow">
+                        <div class="card-body">
+                            <span class="font-bold text-lg">Уведомления</span>
+                            <div id="notificationList" class="space-y-2">
+                                <p class="text-gray-500">Нет новых уведомлений</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+
+                <label class="swap swap-rotate btn btn-ghost btn-circle">
+                    <input type="checkbox" class="theme-controller" value="light" />
+                    <i class="fas fa-sun swap-on text-xl"></i>
+                    <i class="fas fa-moon swap-off text-xl"></i>
+                </label>
+
+
+                <div class="dropdown dropdown-end">
+                    <div tabindex="0" role="button" class="btn btn-ghost btn-circle avatar">
+                        <div class="w-10 rounded-full bg-primary text-primary-content flex items-center justify-center">
+                            <i class="fas fa-user"></i>
+                        </div>
+                    </div>
+                    <ul tabindex="0" class="menu menu-sm dropdown-content mt-3 z-[1] p-2 shadow bg-base-100 rounded-box w-52">
+                        <li class="menu-title">
+                            <span>Административная панель</span>
+                        </li>
+                        <li>
+                            <a onclick="showSystemHealth()">
+                                <i class="fas fa-heartbeat"></i>
+                                Состояние системы
+                            </a>
+                        </li>
+                        <li>
+                            <a onclick="showDatabaseStats()">
+                                <i class="fas fa-database"></i>
+                                Статистика БД
+                            </a>
+                        </li>
+                        <li>
+                            <a href="/swagger" target="_blank">
+                                <i class="fas fa-code"></i>
+                                Документация API
+                            </a>
+                        </li>
+                        <li><hr></li>
+                        <li>
+                            <a href="/Privacy">
+                                <i class="fas fa-shield-alt"></i>
+                                Политика конфиденциальности
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <main class="container mx-auto px-4 py-8 content-wrapper">
+        @RenderBody()
+    </main>
+
+
+    <dialog id="systemHealthModal" class="modal">
+        <div class="modal-box">
+            <h3 class="font-bold text-lg mb-4">
+                <i class="fas fa-heartbeat text-success mr-2"></i>
+                Состояние системы
+            </h3>
+            <div id="systemHealthContent" class="space-y-4">
+                <div class="loading loading-spinner loading-lg mx-auto"></div>
+            </div>
+            <div class="modal-action">
+                <button class="btn" onclick="document.getElementById('systemHealthModal').close()">Закрыть</button>
+            </div>
+        </div>
+    </dialog>
+
+
+    <dialog id="databaseStatsModal" class="modal">
+        <div class="modal-box">
+            <h3 class="font-bold text-lg mb-4">
+                <i class="fas fa-database text-primary mr-2"></i>
+                Статистика базы данных
+            </h3>
+            <div id="databaseStatsContent" class="space-y-4">
+                <div class="loading loading-spinner loading-lg mx-auto"></div>
+            </div>
+            <div class="modal-action">
+                <button class="btn" onclick="document.getElementById('databaseStatsModal').close()">Закрыть</button>
+            </div>
+        </div>
+    </dialog>
+
+
+    <script>
+        // Global notification system
+        let notifications = [];
+
+        function showNotification(message, type = 'info', duration = 5000) {
+            const notification = {
+                id: Date.now(),
+                message: message,
+                type: type,
+                timestamp: new Date()
+            };
+
+            notifications.unshift(notification);
+            if (notifications.length > 10) {
+                notifications = notifications.slice(0, 10);
+            }
+
+            updateNotificationUI();
+
+            // Create toast
+            const toast = document.createElement('div');
+            toast.className = `toast toast-top toast-end`;
+            toast.innerHTML = `
+                <div class="alert alert-${type === 'error' ? 'error' : type === 'success' ? 'success' : 'info'}">
+                    <i class="fas fa-${type === 'error' ? 'exclamation-triangle' : type === 'success' ? 'check' : 'info-circle'} mr-2"></i>
+                    ${message}
+                </div>
+            `;
+
+            document.body.appendChild(toast);
+            setTimeout(() => {
+                if (document.body.contains(toast)) {
+                    document.body.removeChild(toast);
+                }
+            }, duration);
+        }
+
+        function updateNotificationUI() {
+            document.getElementById('notificationCount').textContent = notifications.length;
+
+            const notificationList = document.getElementById('notificationList');
+            if (notifications.length === 0) {
+                notificationList.innerHTML = '<p class="text-gray-500">Нет новых уведомлений</p>';
+            } else {
+                notificationList.innerHTML = notifications.map(n => `
+                    <div class="alert alert-sm">
+                        <i class="fas fa-${n.type === 'error' ? 'exclamation-triangle' : n.type === 'success' ? 'check' : 'info-circle'}"></i>
+                        <div>
+                            <div class="text-sm">${n.message}</div>
+                            <div class="text-xs opacity-60">${n.timestamp.toLocaleTimeString()}</div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        // System health check
+        async function showSystemHealth() {
+            document.getElementById('systemHealthModal').showModal();
+
+            try {
+                const response = await fetch('/api/system-health');
+                const health = await response.json();
+
+                document.getElementById('systemHealthContent').innerHTML = `
+                    <div class="stats stats-vertical shadow">
+                        <div class="stat">
+                            <div class="stat-title">Состояние системы</div>
+                            <div class="stat-value text-success">${health.status}</div>
+                            <div class="stat-desc">Все системы работают исправно</div>
+                        </div>
+
+                        <div class="stat">
+                            <div class="stat-title">Всего клиентов</div>
+                            <div class="stat-value">${health.totalClients}</div>
+                            <div class="stat-desc">${health.onlineClients} в сети, ${health.offlineClients} не в сети</div>
+                        </div>
+
+                        <div class="stat">
+                            <div class="stat-title">Размер базы данных</div>
+                            <div class="stat-value">${health.databaseSizeMB} МБ</div>
+                            <div class="stat-desc">Скриншотов: ${health.totalScreenshots.toLocaleString()}</div>
+                        </div>
+
+                        <div class="stat">
+                            <div class="stat-title">Активность</div>
+                            <div class="stat-value">${health.totalActivities.toLocaleString()}</div>
+                            <div class="stat-desc">Всего записанных действий</div>
+                        </div>
+                    </div>
+
+                    <div class="text-sm opacity-70 text-center">
+                        Последнее обновление: ${new Date(health.timestamp).toLocaleString()}
+                    </div>
+                `;
+
+            } catch (error) {
+                document.getElementById('systemHealthContent').innerHTML = `
+                    <div class="alert alert-error">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <span>Не удалось загрузить состояние системы: ${error.message}</span>
+                    </div>
+                `;
+            }
+        }
+
+        // Database statistics
+        async function showDatabaseStats() {
+            document.getElementById('databaseStatsModal').showModal();
+
+            try {
+                const response = await fetch('/api/admin/database-stats');
+                const stats = await response.json();
+
+                document.getElementById('databaseStatsContent').innerHTML = `
+                    <div class="overflow-x-auto">
+                        <table class="table table-zebra w-full">
+                            <tbody>
+                                <tr>
+                                    <td>Записи системной информации</td>
+                                    <td class="text-right font-bold">${stats.totalSystemInfos.toLocaleString()}</td>
+                                </tr>
+                                <tr>
+                                    <td>Скриншоты</td>
+                                    <td class="text-right font-bold">${stats.totalScreenshots.toLocaleString()}</td>
+                                </tr>
+                                <tr>
+                                    <td>Активности</td>
+                                    <td class="text-right font-bold">${stats.totalActivities.toLocaleString()}</td>
+                                </tr>
+                                <tr>
+                                    <td>Конфигурации</td>
+                                    <td class="text-right font-bold">${stats.totalConfigurations.toLocaleString()}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="divider">Диапазон данных</div>
+
+                    <div class="grid grid-cols-2 gap-4 text-sm">
+                        <div>
+                            <strong>Скриншоты:</strong><br>
+                            ${stats.oldestScreenshot ? new Date(stats.oldestScreenshot).toLocaleDateString() : 'Н/Д'} -
+                            ${stats.newestScreenshot ? new Date(stats.newestScreenshot).toLocaleDateString() : 'Н/Д'}
+                        </div>
+                        <div>
+                            <strong>Активности:</strong><br>
+                            ${stats.oldestActivity ? new Date(stats.oldestActivity).toLocaleDateString() : 'Н/Д'} -
+                            ${stats.newestActivity ? new Date(stats.newestActivity).toLocaleDateString() : 'Н/Д'}
+                        </div>
+                    </div>
+                `;
+
+            } catch (error) {
+                document.getElementById('databaseStatsContent').innerHTML = `
+                    <div class="alert alert-error">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <span>Не удалось загрузить статистику базы данных: ${error.message}</span>
+                    </div>
+                `;
+            }
+        }
+
+        // Auto-refresh functionality
+        let autoRefreshInterval;
+
+        function startAutoRefresh(callback, interval = 30000) {
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+            }
+
+            autoRefreshInterval = setInterval(callback, interval);
+        }
+
+        function stopAutoRefresh() {
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+                autoRefreshInterval = null;
+            }
+        }
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', function() {
+            stopAutoRefresh();
+        });
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            updateNotificationUI();
+
+            // Show welcome notification
+            setTimeout(() => {
+                showNotification('CRM Мониторинга Сотрудников успешно загружена', 'success');
+            }, 1000);
+        });
+    </script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

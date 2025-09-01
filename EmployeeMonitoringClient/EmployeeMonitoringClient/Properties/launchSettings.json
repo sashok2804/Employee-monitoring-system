@@ -1,0 +1,8 @@
+{
+  "profiles": {
+    "EmployeeMonitoringClient": {
+      "commandName": "Project",
+      "commandLineArgs": "--debug"
+    }
+  }
+}

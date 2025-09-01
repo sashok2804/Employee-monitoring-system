@@ -1,0 +1,71 @@
+{
+  "Version": 1,
+  "WorkspaceRootPath": "C:\\Users\\natka\\source\\repos\\EmployeeMonitoringClient\\",
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{16ECA243-A517-4978-B6EE-DC1265FB9A4D}|EmployeeMonitoringClient\\EmployeeMonitoringClient.csproj|c:\\users\\natka\\source\\repos\\employeemonitoringclient\\employeemonitoringclient\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{16ECA243-A517-4978-B6EE-DC1265FB9A4D}|EmployeeMonitoringClient\\EmployeeMonitoringClient.csproj|solutionrelative:employeemonitoringclient\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{16ECA243-A517-4978-B6EE-DC1265FB9A4D}|EmployeeMonitoringClient\\EmployeeMonitoringClient.csproj|c:\\users\\natka\\source\\repos\\employeemonitoringclient\\employeemonitoringclient\\services\\datacollectionservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{16ECA243-A517-4978-B6EE-DC1265FB9A4D}|EmployeeMonitoringClient\\EmployeeMonitoringClient.csproj|solutionrelative:employeemonitoringclient\\services\\datacollectionservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{16ECA243-A517-4978-B6EE-DC1265FB9A4D}|EmployeeMonitoringClient\\EmployeeMonitoringClient.csproj|c:\\users\\natka\\source\\repos\\employeemonitoringclient\\employeemonitoringclient\\configuration\\appsettings.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{16ECA243-A517-4978-B6EE-DC1265FB9A4D}|EmployeeMonitoringClient\\EmployeeMonitoringClient.csproj|solutionrelative:employeemonitoringclient\\configuration\\appsettings.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    }
+  ],
+  "DocumentGroupContainers": [
+    {
+      "Orientation": 0,
+      "VerticalTabListWidth": 256,
+      "DocumentGroups": [
+        {
+          "DockedWidth": 200,
+          "SelectedChildIndex": 2,
+          "Children": [
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "DataCollectionService.cs",
+              "DocumentMoniker": "C:\\Users\\natka\\source\\repos\\EmployeeMonitoringClient\\EmployeeMonitoringClient\\Services\\DataCollectionService.cs",
+              "RelativeDocumentMoniker": "EmployeeMonitoringClient\\Services\\DataCollectionService.cs",
+              "ToolTip": "C:\\Users\\natka\\source\\repos\\EmployeeMonitoringClient\\EmployeeMonitoringClient\\Services\\DataCollectionService.cs",
+              "RelativeToolTip": "EmployeeMonitoringClient\\Services\\DataCollectionService.cs",
+              "ViewState": "AgIAAPsAAAAAAAAAAAAowAsBAAAZAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-06-28T07:47:51.658Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "AppSettings.cs",
+              "DocumentMoniker": "C:\\Users\\natka\\source\\repos\\EmployeeMonitoringClient\\EmployeeMonitoringClient\\Configuration\\AppSettings.cs",
+              "RelativeDocumentMoniker": "EmployeeMonitoringClient\\Configuration\\AppSettings.cs",
+              "ToolTip": "C:\\Users\\natka\\source\\repos\\EmployeeMonitoringClient\\EmployeeMonitoringClient\\Configuration\\AppSettings.cs",
+              "RelativeToolTip": "EmployeeMonitoringClient\\Configuration\\AppSettings.cs",
+              "ViewState": "AgIAAAQAAAAAAAAAAAAAAAQAAABBAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-06-28T07:47:48.577Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "Program.cs",
+              "DocumentMoniker": "C:\\Users\\natka\\source\\repos\\EmployeeMonitoringClient\\EmployeeMonitoringClient\\Program.cs",
+              "RelativeDocumentMoniker": "EmployeeMonitoringClient\\Program.cs",
+              "ToolTip": "C:\\Users\\natka\\source\\repos\\EmployeeMonitoringClient\\EmployeeMonitoringClient\\Program.cs",
+              "RelativeToolTip": "EmployeeMonitoringClient\\Program.cs",
+              "ViewState": "AgIAAMsAAAAAAAAAAAAqwDYAAAA7AAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-06-23T18:29:14.659Z",
+              "EditorCaption": ""
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
